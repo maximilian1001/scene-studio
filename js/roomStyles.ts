@@ -80,8 +80,7 @@ export const ROOM_CSS = `
 .sp-toggle:disabled { opacity: 0.4; cursor: default; }
 
 .sp-dimmer {
-    -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: transparent; cursor: pointer;
-    touch-action: pan-y; outline: none;
+    -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: transparent; outline: none;
 }
 .sp-dimmer::-webkit-slider-runnable-track {
     height: 10px; border-radius: 5px;
@@ -98,7 +97,7 @@ export const ROOM_CSS = `
 }
 .sp-dimmer::-moz-range-thumb { width: 24px; height: 24px; border: none; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
 .sp-dimmer:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--sp-accent); }
-.sp-dimmer:disabled { opacity: 0.35; cursor: default; }
+.sp-dimmer:disabled { opacity: 0.35; }
 
 .sp-lamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; padding-top: 4px; }
 .sp-lamp-cell { position: relative; min-width: 0; }
@@ -162,7 +161,7 @@ export const ROOM_CSS = `
 .sp-wheel-tab:disabled { opacity: 0.3; cursor: default; }
 .sp-light-hint { text-align: center; max-width: 380px; min-height: 34px; }
 .sp-light-dim { width: 100%; max-width: 420px; display: flex; align-items: center; gap: 10px; }
-.sp-light-dim .sp-dimmer { flex: 1 1 auto; min-width: 0; }
+.sp-light-dim .sp-dimmer-frame { flex: 1 1 auto; min-width: 0; }
 .sp-light-dim .sp-dimmer::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--sp-accent) var(--sp-value), var(--sp-line) var(--sp-value)); }
 .sp-light-dim .sp-dimmer::-moz-range-track { background: linear-gradient(90deg, var(--sp-accent) var(--sp-value), var(--sp-line) var(--sp-value)); }
 .sp-light-pct { flex: none; width: 46px; text-align: right; font-variant-numeric: tabular-nums; }

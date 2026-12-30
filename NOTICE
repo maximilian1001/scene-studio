@@ -31,4 +31,5 @@ Changes in the fork of maximilian1001 (2026, https://github.com/maximilian1001/s
 - Rooms tab: rooms and lights in their current color, dimming, color wheel with shared pins
 - Zones: light groups of a room with their own scenes
 - Order of the rooms: as in Home Assistant or an own one
+- Sliders do not move while a finger scrolls the page
 - Own color per light in scenes, saving the current light as a scene

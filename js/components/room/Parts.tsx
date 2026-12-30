@@ -5,6 +5,7 @@ import React, {useEffect, useRef, useState} from "react";
 import HaIcon from "../hass/building_blocks/HaIcon";
 import {Translate} from "../../i18n";
 import {LiveLight, lightRgb, lightSurface} from "../../roomLights";
+import {RangeInput} from "../RangeInput";
 
 export const Toggle: React.FunctionComponent<{
     on: boolean,
@@ -52,34 +53,29 @@ export const Dimmer: React.FunctionComponent<{
             onEnd();
         }
     };
+    const put = (next: number) => {
+        take();
+        setHeld(Math.max(1, next));
+        onChange(Math.max(1, next));
+    };
     const shown = held ?? value;
     return (
-        <input
-            type={"range"}
+        <RangeInput
+            frameClass={"sp-dimmer-frame"}
             className={"sp-dimmer"}
+            thumb={24}
             min={0}
             max={100}
-            step={1}
             disabled={disabled}
             value={shown}
             aria-label={label}
             aria-valuetext={shown + " %"}
             style={{"--sp-value": shown + "%"} as React.CSSProperties}
-            onClick={(e) => e.stopPropagation()}
-            onPointerDown={(e) => {
-                e.stopPropagation();
-                take();
-            }}
-            onPointerUp={end}
-            onPointerCancel={end}
+            onTake={take}
+            onValue={put}
+            onRelease={end}
             onBlur={end}
             onKeyUp={end}
-            onChange={(e) => {
-                take();
-                const next = Math.max(1, Number(e.target.value));
-                setHeld(next);
-                onChange(next);
-            }}
         />
     );
 };

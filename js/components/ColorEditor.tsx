@@ -1,9 +1,11 @@
+// Modified by maximilian1001 (2026): sliders do not move while the page is scrolled
 // Added by andrejem (2026): color picker for preset colors with two tabs like the Hue app:
 // "Color" (hue and saturation at full brightness) and "White" (color temperature, warm to cool).
 // Works on CIE xy, the color space of the presets, so a white tone is stored exactly.
 
 import React, {useEffect, useRef, useState} from "react";
 import {Translate} from "../i18n";
+import {RangeInput} from "./RangeInput";
 import {XY, hsvToRgb, kelvinToXy, rgbToHex, rgbToHsv, rgbToXy, xyToKelvin, xyToRgb} from "../palette";
 
 const KELVIN_MIN = 2000;
@@ -90,30 +92,33 @@ export const ColorEditor: React.FunctionComponent<Props> = ({t, value, onChange}
             {
                 tab === "color" ?
                     <div>
-                        <input
+                        <RangeInput
                             className={"color-hue"}
-                            type={"range"} min={0} max={359} step={1}
+                            thumb={24}
+                            min={0} max={359} step={1}
                             aria-label={t("hue")}
                             value={Math.round(hsv[0])}
-                            onChange={(e) => setColor(Number(e.target.value), hsv[1])}
+                            onValue={(next) => setColor(next, hsv[1])}
                             style={{background: hueGradient}}
                         />
-                        <input
+                        <RangeInput
                             className={"color-saturation"}
-                            type={"range"} min={0} max={100} step={1}
+                            thumb={24}
+                            min={0} max={100} step={1}
                             aria-label={t("saturation")}
                             value={Math.round(hsv[1] * 100)}
-                            onChange={(e) => setColor(hsv[0], Number(e.target.value) / 100)}
+                            onValue={(next) => setColor(hsv[0], next / 100)}
                             style={{background: `linear-gradient(90deg, #fff, ${pure})`}}
                         />
                     </div> :
                     <div>
-                        <input
+                        <RangeInput
                             className={"color-kelvin"}
-                            type={"range"} min={KELVIN_MIN} max={KELVIN_MAX} step={50}
+                            thumb={24}
+                            min={KELVIN_MIN} max={KELVIN_MAX} step={50}
                             aria-label={t("white_tab")}
                             value={kelvin}
-                            onChange={(e) => setWhite(Number(e.target.value))}
+                            onValue={(next) => setWhite(next)}
                             style={{background: kelvinGradient}}
                         />
                         <div style={{display: "flex", justifyContent: "space-between", fontSize: "0.8rem", opacity: 0.8}}>

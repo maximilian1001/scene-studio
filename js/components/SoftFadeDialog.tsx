@@ -1,9 +1,11 @@
+// Modified by maximilian1001 (2026): sliders do not move while the page is scrolled
 // Added by andrejem (2026): soft fade (3.8). The lights Scene Studio fades itself, set once for all scenes:
 // a switch per light and its steps per second (3.10: a slider 1-20, before three levels), the smoothness
 // (how fine one step may be) once for all lights. Lights that report no transition of their own come
 // first; the others may still jump to a new color (e.g. Govee), only a look at the lamp tells.
 import React, {useEffect, useMemo, useRef, useState} from "react";
 import {Translate} from "../i18n";
+import {RangeInput} from "./RangeInput";
 import {areaName, entityAreaId} from "../tunables";
 import HaIcon from "./hass/building_blocks/HaIcon";
 import HaSwitch from "./hass/building_blocks/HaSwitch";
@@ -146,15 +148,15 @@ export const SoftFadeDialog: React.FunctionComponent<{
                                         {
                                             level &&
                                             <span className={"soft-fade-levels"}>
-                                                <input
-                                                    type={"range"}
+                                                <RangeInput
+                                                    frameClass={"soft-fade-rate-frame"}
                                                     className={"sp-range soft-fade-rate"}
                                                     min={MIN_RATE}
                                                     max={MAX_RATE}
                                                     step={1}
                                                     value={level}
                                                     aria-label={t("soft_fade_level")}
-                                                    onChange={(e) => set(r.entity_id, Number(e.target.value), 500)}
+                                                    onValue={(next) => set(r.entity_id, next, 500)}
                                                 />
                                                 <span className={"soft-fade-rate-value"}>{t("soft_fade_rate", {count: level})}</span>
                                             </span>

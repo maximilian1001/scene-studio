@@ -1,3 +1,4 @@
+// Modified by maximilian1001 (2026): sliders do not move while the page is scrolled
 // Added by andrejem (2026): presets of the user - create a preset from a photo or from chosen colors
 // (the picture is then the gradient of the colors), edit and delete own presets, change the colors and
 // default brightness of built-in presets (the original can be restored; their picture stays) or hide them.
@@ -8,6 +9,7 @@ import React, {useEffect, useRef, useState} from "react";
 import HaDialog from "./hass/building_blocks/HaDialog";
 import {Category, Preset} from "../types";
 import {Translate} from "../i18n";
+import {RangeInput} from "./RangeInput";
 import {presetImage} from "../tunables";
 import {extractPalette, rgbToHex, rgbToXy, XY, xyToRgb} from "../palette";
 import {COLOR_EDITOR_CSS, ColorEditor} from "./ColorEditor";
@@ -489,14 +491,13 @@ export const PhotoPresetDialog: React.FunctionComponent<Props> = ({
                     </>
                 }
                 <div style={LABEL}>{t("preset_brightness")}: {brightness} %</div>
-                <input
+                <RangeInput
                     className={"photo-brightness"}
-                    type={"range"}
                     min={1}
                     max={100}
                     value={brightness}
-                    onChange={(e) => {
-                        setBrightness(Number(e.target.value));
+                    onValue={(next) => {
+                        setBrightness(next);
                         setBriChanged(true);
                     }}
                     style={{width: "100%"}}

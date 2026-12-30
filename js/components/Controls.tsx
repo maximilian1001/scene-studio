@@ -1,3 +1,4 @@
+// Modified by maximilian1001 (2026): sliders do not move while the page is scrolled
 // Added by andrejem (2026): small form controls of the panel (mode switch, brightness in percent,
 // settings rows, number fields with unit, light picker with a short summary)
 
@@ -6,6 +7,7 @@ import HaSwitch from "./hass/building_blocks/HaSwitch";
 import HaIcon from "./hass/building_blocks/HaIcon";
 import {HaTargetSelector, HaTargetSelectorValue} from "./hass/selectors/HaTargetSelector";
 import {Translate} from "../i18n";
+import {RangeInput} from "./RangeInput";
 import {DEFAULT_TUNABLES, SetTunable, Tunables, fromPercent, hasTargets, targetSummary, toPercent} from "../tunables";
 
 export const Segmented: React.FunctionComponent<{
@@ -167,16 +169,15 @@ export const BrightnessField: React.FunctionComponent<{
                     }
                 </span>
             </div>
-            <input
-                type={"range"}
+            <RangeInput
                 className={"sp-range" + (enabled || known ? "" : " off")}
                 min={1}
                 max={100}
                 step={1}
                 value={Math.max(1, pct)}
                 aria-label={t("brightness")}
-                onChange={(e) => {
-                    const bri = fromPercent(Number(e.target.value));
+                onValue={(next) => {
+                    const bri = fromPercent(next);
                     onChange(true, bri);
                     live(bri);
                 }}
@@ -207,15 +208,14 @@ export const SaturationField: React.FunctionComponent<{
                     }
                 </span>
             </div>
-            <input
-                type={"range"}
+            <RangeInput
                 className={"sp-range" + (v !== 0 ? "" : " off")}
                 min={-100}
                 max={100}
                 step={5}
                 value={v}
                 aria-label={t("color_intensity")}
-                onChange={(e) => onChange(Number(e.target.value))}
+                onValue={(next) => onChange(next)}
                 style={{background: "linear-gradient(90deg, #ddd, #c9a 50%, #f06)"}}
             />
             <div className={"sp-secondary sp-small"} style={{display: "flex", justifyContent: "space-between"}}>
@@ -243,15 +243,14 @@ export const DeepColorsField: React.FunctionComponent<{
                 <span>{t("deep_lighten")}</span>
                 <span className={"sp-secondary"}>{v ? <span className={"sp-strong sp-text"}>{v} %</span> : t("deep_off")}</span>
             </div>
-            <input
-                type={"range"}
+            <RangeInput
                 className={"sp-range deep-lighten" + (v ? "" : " off")}
                 min={0}
                 max={100}
                 step={5}
                 value={v}
                 aria-label={t("deep_lighten")}
-                onChange={(e) => onLighten(Number(e.target.value))}
+                onValue={(next) => onLighten(next)}
                 style={{background: "linear-gradient(90deg, #3a1a6e, #8a7ab8 60%, #eee)"}}
             />
         </div>
@@ -277,15 +276,14 @@ export const FocusField: React.FunctionComponent<{
                     }
                 </span>
             </div>
-            <input
-                type={"range"}
+            <RangeInput
                 className={"sp-range scene-music-focus"}
                 min={0}
                 max={100}
                 step={25}
                 value={v}
                 aria-label={t("music_focus")}
-                onChange={(e) => onChange(Number(e.target.value))}
+                onValue={(next) => onChange(next)}
             />
             <div className={"sp-secondary sp-small"} style={{display: "flex", justifyContent: "space-between"}}>
                 <span>{t("music_focus_area")}</span><span>{t("music_focus_vivid")}</span>

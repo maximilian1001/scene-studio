@@ -1,4 +1,4 @@
-// Modified by maximilian1001 (2026): own color per light
+// Modified by maximilian1001 (2026): own color per light, sliders do not move while the page is scrolled
 // Added by andrejem (2026): light details of a scene (4.0). The editor shows one short row per light
 // (what differs from the scene), the settings of one light have their own mask: scene color, effect,
 // WLED preset or off, own brightness, optional, don't control.
@@ -6,6 +6,7 @@
 import React, {useMemo, useState} from "react";
 import HaIcon from "./hass/building_blocks/HaIcon";
 import {Translate} from "../i18n";
+import {RangeInput} from "./RangeInput";
 import {Segmented, SwitchRow} from "./Controls";
 import {ColorEditor} from "./ColorEditor";
 import {OwnColor} from "../roomLights";
@@ -360,16 +361,15 @@ export const LampDetail: React.FunctionComponent<{
                                 </span>
                             </div>
                             {/* 0 % is "off when the scene starts": the slider and the choice above stay in step (4.3) */}
-                            <input
-                                type={"range"}
+                            <RangeInput
                                 className={"sp-range" + (mode !== "off" && typeof own === "number" ? "" : " off")}
                                 min={0}
                                 max={100}
                                 step={1}
                                 value={mode === "off" ? 0 : typeof own === "number" ? own : (sceneBrightness ?? 100)}
                                 aria-label={t("lamp_own_brightness")}
-                                onChange={(e) => {
-                                    const value = Number(e.target.value);
+                                onValue={(next) => {
+                                    const value = next;
                                     if (value <= 0) {
                                         setMode("off");
                                     } else {

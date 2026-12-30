@@ -1,3 +1,4 @@
+// Modified by maximilian1001 (2026): scrolling across a slider leaves it alone
 // Scene Studio room card (andrejem 2026)
 // One card per area: room brightness, scene tiles with preset images, light rows
 // (light helpers expandable to their member lights) and the Raumlicht motion switch.
@@ -386,7 +387,7 @@ class SceneStudioRoomCard extends LitElement {
     const el = ev.currentTarget;
     el.setPointerCapture?.(ev.pointerId);
     const rect = el.getBoundingClientRect();
-    this._slide = { key, entityId, rect, x0: ev.clientX, moved: false, hold: false };
+    this._slide = { key, entityId, rect, x0: ev.clientX, y0: ev.clientY, moved: false, hold: false };
     clearTimeout(this._holdTimer);
     this._holdTimer = setTimeout(() => {
       if (this._slide && !this._slide.moved) {
@@ -399,11 +400,26 @@ class SceneStudioRoomCard extends LitElement {
   _sliderMove(ev) {
     const s = this._slide;
     if (!s) return;
-    if (!s.moved && Math.abs(ev.clientX - s.x0) < 8) return;
+    if (!s.moved) {
+      const dx = Math.abs(ev.clientX - s.x0);
+      const dy = Math.abs(ev.clientY - s.y0);
+      if (Math.hypot(dx, dy) < 8) return;
+      if (dy >= dx && ev.pointerType === "touch") {
+        // the finger scrolls the page
+        this._sliderCancel();
+        return;
+      }
+    }
     s.moved = true;
     clearTimeout(this._holdTimer);
     const pct = Math.min(100, Math.max(0, Math.round(((ev.clientX - s.rect.left) / s.rect.width) * 100)));
     this._drag = { key: s.key, pct };
+  }
+
+  _sliderCancel() {
+    this._slide = null;
+    this._drag = null;
+    clearTimeout(this._holdTimer);
   }
 
   _sliderUp(ev, m) {
@@ -443,7 +459,7 @@ class SceneStudioRoomCard extends LitElement {
         @pointerdown=${(e) => this._sliderDown(e, m, key, entityId)}
         @pointermove=${(e) => this._sliderMove(e)}
         @pointerup=${(e) => this._sliderUp(e, m)}
-        @pointercancel=${() => ((this._slide = null), clearTimeout(this._holdTimer))}
+        @pointercancel=${() => this._sliderCancel()}
         @contextmenu=${(e) => e.preventDefault()}
       >
         <div class="fill"></div>

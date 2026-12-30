@@ -7,7 +7,7 @@ A room is an area of Home Assistant with at least one light.
 
 Every room is a card in the colors its lights have right now, with a switch and a brightness slider for the whole room.
 The slider keeps the proportions: a light at half the brightness of another stays at half. Lights that are off stay off;
-if all are off, the slider turns the room on. Tap a card to open the room.
+if all are off, the slider turns the room on. Swiping up or down across a slider scrolls the page and dims nothing. Tap a card to open the room.
 
 The [zones](#zones) of a room are smaller cards under it, each with its active scene, a slider and a switch. Tap one to open
 the room with this zone.
