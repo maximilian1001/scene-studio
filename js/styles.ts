@@ -529,7 +529,7 @@ button { font: inherit; color: inherit; }
 .sp-toast {
     position: fixed;
     left: 50%;
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(24px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
     transform: translateX(-50%);
     z-index: 8;
     width: max-content;
@@ -584,7 +584,7 @@ button { font: inherit; color: inherit; }
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: env(safe-area-inset-top, 0px) calc(8px + env(safe-area-inset-right, 0px)) 0 calc(8px + env(safe-area-inset-left, 0px));
+    padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) calc(8px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px))) 0 calc(8px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
     background: var(--sp-card);
     border-bottom: 1px solid var(--sp-line);
 }
@@ -602,7 +602,7 @@ button { font: inherit; color: inherit; }
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 16px calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
     background: var(--sp-card);
     border-top: 1px solid var(--sp-line);
 }

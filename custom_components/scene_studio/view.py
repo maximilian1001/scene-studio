@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): no double space below the status bar
 # Modified by andrejem (2026): serves and auto-loads the room card (scene-studio-room-card);
 # frontend URLs carry a hash of the file, so browsers load a new build without a version bump;
 # images of presets created in the panel are served by a view (available without a restart);
@@ -95,7 +96,9 @@ def _register_panel(hass, panel_hash, version):
         config={
             "_panel_custom": {
                 "name": "scene-studio-panel",
-                "module_url": f"{PANEL_URL}?{panel_hash}"
+                "module_url": f"{PANEL_URL}?{panel_hash}",
+                # the app bar keeps clear of the status bar itself; without this Home Assistant adds the space a second time
+                "handle_safe_area": True
             },
             "version": version
         },

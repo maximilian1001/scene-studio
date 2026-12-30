@@ -11,6 +11,8 @@ if all are off, the slider turns the room on. Tap a card to open the room.
 
 ## In a room
 
+**← Rooms** at the top left, the **Rooms** tab and the back button of the phone lead back to all rooms.
+
 - **Scenes** of the room: tap to start. The active scene has a pencil that opens the [scene editor](Panel.md#scene-editor).
 - **Lights**, each in its current color:
   - **Tap** opens the color wheel (a plain on/off light is switched).

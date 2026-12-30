@@ -145,18 +145,19 @@ export const RoomsPage: React.FunctionComponent<{
     savedScenes: Array<SavedScene> | null,
     presetMap: {[id: string]: any},
     running: Array<RunningScene>,
+    openRoom: string | null,
+    onOpenRoom: (id: string) => void,
     onActivate: (id: string) => void,
     onEdit: (scene: SavedScene) => void,
     onNew: (areaId?: string, group?: string) => void,
     onSaved: () => void,
     onRunningChanged: () => void
-}> = ({hass, t, savedScenes, presetMap, running, onActivate, onEdit, onNew, onSaved, onRunningChanged}) => {
+}> = ({hass, t, savedScenes, presetMap, running, openRoom, onOpenRoom, onActivate, onEdit, onNew, onSaved, onRunningChanged}) => {
     const rooms = useRooms(hass);
     const live = useLiveLights(hass, () => running.length > 0 && onRunningChanged());
     const hassRef = useRef(hass);
     hassRef.current = hass;
     const isAdmin = !!hass?.user?.is_admin;
-    const [openRoom, setOpenRoom] = useState<string | null>(null);
     const [lamp, setLamp] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [zoneId, setZoneId] = useState<string | null>(null);
@@ -175,29 +176,20 @@ export const RoomsPage: React.FunctionComponent<{
         }
     }, [openRoom]);
 
-    // the back button of the phone leaves the room, not the panel
+    // the back button of the phone leaves the room (see App) and closes what is open in it
     useEffect(() => {
         const back = () => {
             setLamp(null);
             setSaving(false);
             setChoosing(false);
-            setOpenRoom(null);
         };
         window.addEventListener("popstate", back);
         return () => window.removeEventListener("popstate", back);
     }, []);
     const enter = (id: string) => {
-        window.history.pushState({sceneStudioRoom: id}, "");
-        setOpenRoom(id);
+        onOpenRoom(id);
         setZoneId(null);
         setTouched(null);
-    };
-    const leave = () => {
-        if (window.history.state?.sceneStudioRoom) {
-            window.history.back();
-        } else {
-            setOpenRoom(null);
-        }
     };
 
     const scenes = useMemo(() => (savedScenes ?? [])
@@ -359,7 +351,6 @@ export const RoomsPage: React.FunctionComponent<{
             <div ref={top} className={"sp-room-top"}/>
             <div className={"sp-roomcard sp-roomhead" + (anyOn ? " on" : "")} style={surfaceOf(lights)}>
                 <div className={"sp-roomcard-head"}>
-                    <button className={"sp-round"} aria-label={t("back")} title={t("back")} onClick={leave}><HaIcon icon={"mdi:arrow-left"} size={22}/></button>
                     <span className={"sp-roomcard-text"}>
                         <span className={"sp-roomcard-name"}>{zone ? `${room.name} · ${zone.name}` : room.name}</span>
                         <span className={"sp-roomcard-sub"}>{lampCount(t, lights)}</span>

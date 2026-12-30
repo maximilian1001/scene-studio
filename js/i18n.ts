@@ -347,6 +347,7 @@ const EN = {
     soft_fade_no_transition: "no own transition",
     // rooms, own color per light (maximilian1001)
     tab_rooms: "Rooms",
+    back_to_rooms: "Back to all rooms",
     rv_on: "on",
     rv_off: "off",
     rv_unavailable: "not available",
@@ -731,6 +732,7 @@ const DE: {[K in Key]: string} = {
     soft_fade_no_transition: "kein eigener Übergang",
     // rooms, own color per light (maximilian1001)
     tab_rooms: "Räume",
+    back_to_rooms: "Zurück zu allen Räumen",
     rv_on: "an",
     rv_off: "aus",
     rv_unavailable: "nicht erreichbar",

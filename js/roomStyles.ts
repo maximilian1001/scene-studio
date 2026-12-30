@@ -18,10 +18,12 @@ export const ROOM_CSS = `
 .sp-room-page > section:last-of-type { padding-bottom: 8px; }
 .sp-room-top { height: 0; margin-bottom: -20px; scroll-margin: 140px; }
 .sp-roomhead { cursor: default; position: sticky; top: 56px; z-index: 3; }
-.sp-round {
-    flex: none; width: 40px; height: 40px; border: none; border-radius: 50%; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; background: rgba(127, 127, 127, 0.28);
+.sp-back {
+    display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px 0 8px; border: none; border-radius: 24px; cursor: pointer;
+    background: transparent; color: inherit; font: inherit; font-size: 20px; white-space: nowrap;
 }
+.sp-back:active { background: rgba(127, 127, 127, 0.25); }
+@media (hover: hover) { .sp-back:hover { background: rgba(127, 127, 127, 0.15); } }
 .sp-room-page .sp-section-head { gap: 12px; }
 .sp-room-page .tile-new { padding: 0 6px; text-align: center; line-height: 1.2; }
 
@@ -90,7 +92,7 @@ export const ROOM_CSS = `
 .sp-light-overlay { z-index: 11; }
 .sp-light-body {
     flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 14px;
-    padding: 56px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: 56px 16px calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
 }
 .sp-wheel {
     flex: none; position: relative; width: min(calc(100vw - 48px), 380px, 46vh); aspect-ratio: 1; border-radius: 50%; touch-action: none; cursor: crosshair;
@@ -155,7 +157,7 @@ export const ROOM_CSS = `
 .sp-or { display: flex; align-items: center; gap: 10px; color: var(--sp-muted); font-size: 13px; }
 .sp-or::before, .sp-or::after { content: ""; flex: 1; border-top: 1px solid var(--sp-line); }
 .sp-changed {
-    position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4; display: flex; align-items: center; gap: 6px;
+    position: sticky; bottom: calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); z-index: 4; display: flex; align-items: center; gap: 6px;
     padding: 8px 10px 8px 18px; border-radius: 28px; background: var(--sp-card); border: 1px solid var(--sp-line); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 .sp-own-color { height: 40px; border-radius: 12px; border: 1px solid var(--sp-line); }

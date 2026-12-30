@@ -55,6 +55,7 @@ export const App : React.FunctionComponent<{
     const [categories, setCategories] = useSessionStorage<Array<Category>>("scene_studio_categories",[]);
     const [presets, setPresets] = useSessionStorage<Array<Preset>>("scene_studio_presets",[]);
     const [tab, setTab] = useLocalStorage<string>("scene_studio_start_tab", "rooms");
+    const [openRoom, setOpenRoom] = useState<string | null>(null);
     const [savedScenes, setSavedScenes] = useState<Array<SavedScene> | null>(null);
     const [running, setRunning] = useState<Array<RunningScene>>([]);
     const [draft, setDraft] = useState<SceneDraft | null>(null);
@@ -143,14 +144,46 @@ export const App : React.FunctionComponent<{
     // soft fade (3.8): the lights Scene Studio fades itself, set once for all scenes
     const [softFadeOpen, setSoftFadeOpen] = useState(false);
 
+    // an open room has its own entry in the history: the back button of the phone leaves the room, not the panel
+    useEffect(() => {
+        const back = () => setOpenRoom(null);
+        window.addEventListener("popstate", back);
+        return () => window.removeEventListener("popstate", back);
+    }, []);
+    const enterRoom = (id: string) => {
+        window.history.pushState({sceneStudioRoom: id}, "");
+        setOpenRoom(id);
+    };
+    const leaveRoom = () => {
+        setOpenRoom(null);
+        if (window.history.state?.sceneStudioRoom) {
+            window.history.back();
+        }
+    };
+    const openTab = (name: string) => {
+        if (openRoom) {
+            leaveRoom();
+        }
+        setTab(name);
+    };
+    const inRoom = tab === "rooms" && openRoom !== null;
+
     return (
         <ha-top-app-bar-fixed>
-            <ha-menu-button
-                slot="navigationIcon"
-                hass={hass}
-                narrow={narrow}
-            />
-            <div slot="title">Scene Studio</div>
+            {
+                inRoom ?
+                    <button key={"back"} slot="navigationIcon" className={"sp-back"} aria-label={t("back_to_rooms")} title={t("back_to_rooms")} onClick={leaveRoom}>
+                        <ha-icon icon={"mdi:arrow-left"}/>
+                        <span>{t("tab_rooms")}</span>
+                    </button> :
+                    <ha-menu-button
+                        key={"menu"}
+                        slot="navigationIcon"
+                        hass={hass}
+                        narrow={narrow}
+                    />
+            }
+            <div slot="title">{inRoom ? "" : "Scene Studio"}</div>
             {
                 hass?.user?.is_admin &&
                 <button slot="actionItems" className={"sp-icon-btn sp-soft-fade-open"} title={t("soft_fade")} aria-label={t("soft_fade")} onClick={() => setSoftFadeOpen(true)}>
@@ -160,13 +193,13 @@ export const App : React.FunctionComponent<{
             {softFadeOpen && <SoftFadeDialog hass={hass} t={t} onClose={() => setSoftFadeOpen(false)}/>}
 
             <div className={"sp-tabs"} role={"tablist"}>
-                <button role={"tab"} aria-selected={tab === "rooms"} className={"sp-tab" + (tab === "rooms" ? " active" : "")} onClick={() => setTab("rooms")}>
+                <button role={"tab"} aria-selected={tab === "rooms"} className={"sp-tab" + (tab === "rooms" ? " active" : "")} onClick={() => openTab("rooms")}>
                     {t("tab_rooms")}
                 </button>
-                <button role={"tab"} aria-selected={tab === "scenes"} className={"sp-tab" + (tab === "scenes" ? " active" : "")} onClick={() => setTab("scenes")}>
+                <button role={"tab"} aria-selected={tab === "scenes"} className={"sp-tab" + (tab === "scenes" ? " active" : "")} onClick={() => openTab("scenes")}>
                     {t("tab_scenes")}
                 </button>
-                <button role={"tab"} aria-selected={tab === "presets"} className={"sp-tab" + (tab === "presets" ? " active" : "")} onClick={() => setTab("presets")}>
+                <button role={"tab"} aria-selected={tab === "presets"} className={"sp-tab" + (tab === "presets" ? " active" : "")} onClick={() => openTab("presets")}>
                     {t("tab_presets")}
                 </button>
             </div>
@@ -198,6 +231,8 @@ export const App : React.FunctionComponent<{
                         savedScenes={savedScenes}
                         presetMap={presetMap}
                         running={running}
+                        openRoom={openRoom}
+                        onOpenRoom={enterRoom}
                         onActivate={activateScene}
                         onEdit={editScene}
                         onNew={openNewScene}
