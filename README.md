@@ -37,9 +37,14 @@ It replaces the original (same integration, same data), so only one of them can 
 
 > **Own presets and pictures** are in `custom_components/scene_studio/userdata`, and HACS deletes that folder in step 1. If you made any, copy the folder first and put it back after step 3 (before the restart).
 
-1. HACS: open *Scene Studio*, menu (⋮) → **Remove**. HACS says that the integration is still configured: choose **Ignore**, do not delete it there. Do not restart yet.
-2. HACS: menu (⋮) → **Custom repositories** → remove `andrejem/scene-studio`, add `https://github.com/maximilian1001/scene-studio`, type **Integration**.
-3. Download *Scene Studio* and restart Home Assistant.
+**Home Assistant with the built-in Marketplace (2026.12)**
+
+1. Marketplace: open *Scene Studio* → **Uninstall** → **Delete and uninstall**. This removes the entry of the integration, the saved scenes stay in Home Assistant's storage.
+2. Marketplace: menu (⋮) → **Custom repositories** → add `https://github.com/maximilian1001/scene-studio`, type **Integration**.
+3. Install *Scene Studio* from that repository and restart Home Assistant.
+4. *Settings → Devices & services → Add integration* → **Scene Studio**. Your scenes are back with the same entity IDs.
+
+**HACS**: the same steps. If HACS says that the integration is still configured, you can choose **Ignore**; step 4 is not needed then.
 
 Versions are those of the original plus one number: `4.8.1.1` is the first version of this fork based on `4.8.1`.
 
