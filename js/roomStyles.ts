@@ -136,6 +136,19 @@ export const ROOM_CSS = `
     width: min(420px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px;
     border-radius: 20px; background: var(--sp-card); color: var(--sp-text); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
+.sp-zones { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -6px -16px; padding: 2px 16px; }
+.sp-zones::-webkit-scrollbar { display: none; }
+.sp-zone {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; max-width: 240px; padding: 0 16px;
+    border-radius: 20px; border: 1px solid var(--divider-color); background: var(--card-background-color);
+    color: var(--primary-text-color); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.sp-zone.active { background: var(--sp-accent); border-color: var(--sp-accent); color: var(--sp-on-accent); }
+.sp-zone-scene { overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 400; opacity: 0.75; }
+.sp-zones-edit { padding: 0 12px; color: var(--secondary-text-color); }
+.sp-zone-row { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.sp-zone-row input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: var(--sp-accent); }
+.sp-zone-name { display: block; font-weight: 500; }
 .sp-dialog h3 { margin: 0; font-size: 18px; font-weight: 500; }
 .sp-dialog .sp-actions { flex-wrap: wrap; }
 .sp-dialog .sp-btn { white-space: normal; }

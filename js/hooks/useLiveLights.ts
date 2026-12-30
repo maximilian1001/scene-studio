@@ -3,7 +3,7 @@
 
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LightSender} from "../lightSender";
-import {LightChange, LiveLight, fitChange, readLight, turnOnData} from "../roomLights";
+import {Asked, LightChange, LiveLight, OwnColor, ask, fitChange, ownColorChange, readLight, stillShows, turnOnData} from "../roomLights";
 
 /** ms a change stays on screen after the last command: bridges report old values in between */
 const HOLD = 2500;
@@ -13,6 +13,8 @@ export type LiveLights = {
     /** sliders and color wheel: many changes in a row, sent as fast as the lights can take them */
     change: (id: string, change: LightChange) => void,
     toggle: (ids: Array<string>, on: boolean) => void,
+    /** a scene gives the lights these colors; ``started``: just now, what was asked before is over */
+    expect: (ids: Array<string>, colors: {[id: string]: OwnColor}, started: boolean) => void,
     /** a gesture ended: running dynamic scenes take over the brightness, or let go of recolored lights */
     release: (ids: Array<string>, what: "brightness" | "color") => void,
     /** ids of lights with a change Home Assistant has not reported yet */
@@ -25,6 +27,7 @@ export function useLiveLights(hass: any, onReleased?: () => void): LiveLights {
     const releasedRef = useRef(onReleased);
     releasedRef.current = onReleased;
     const changes = useRef<{[id: string]: {change: LightChange, until: number}}>({});
+    const asked = useRef<{[id: string]: Asked}>({});
     const [, redraw] = useState(0);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const sender = useRef<LightSender | null>(null);
@@ -66,7 +69,16 @@ export function useLiveLights(hass: any, onReleased?: () => void): LiveLights {
         }
     };
 
-    const read = (id: string) => readLight(hassRef.current?.states?.[id], id, changes.current[id]?.change);
+    const read = (id: string) => {
+        const state = hassRef.current?.states?.[id];
+        const change = changes.current[id]?.change;
+        const wanted = asked.current[id];
+        if (change?.hs || change?.kelvin || !wanted) {
+            return readLight(state, id, change);
+        }
+        // the color it was asked for, as long as it reports something close to it
+        return stillShows(readLight(state, id, change), wanted) ? readLight(state, id, {...wanted.show, ...change}) : readLight(state, id, change);
+    };
 
     return {
         get: (ids) => ids.map(read),
@@ -77,8 +89,24 @@ export function useLiveLights(hass: any, onReleased?: () => void): LiveLights {
                 return;
             }
             const data = turnOnData(light, change);
-            note(id, {...change, on: true, ...(data.brightness_pct ? {pct: data.brightness_pct} : {})});
+            if (wanted.hs || wanted.kelvin) {
+                asked.current[id] = ask(wanted, change, 0.45);
+            }
+            note(id, {...wanted, on: true, ...(data.brightness_pct ? {pct: data.brightness_pct} : {})});
             sender.current!.push(id, data);
+        },
+        expect: (ids, colors, started) => {
+            ids.forEach(id => {
+                if (started) {
+                    delete asked.current[id];
+                    delete changes.current[id];
+                }
+                const light = read(id);
+                const change = colors[id] && !asked.current[id] ? fitChange(light, ownColorChange(colors[id])) : null;
+                if (change) {
+                    asked.current[id] = ask(ownColorChange(colors[id]), change, 0.2);
+                }
+            });
         },
         toggle: (ids, on) => {
             const usable = ids.filter(id => read(id).available);

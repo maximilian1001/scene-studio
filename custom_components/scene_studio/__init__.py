@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): zones of a room.
 # Modified by cmgrayb (2026): opt-in expansion of grouped lights in services and scenes.
 # Modified by cmgrayb (2026): preset listing and name lookup actions.
 # Modified by andrejem (2026): start_dynamic_scene accepts optional per-light
@@ -35,6 +36,7 @@ from .saved_scenes import SavedSceneStore
 from .services import async_register_services
 from .soft_fade import SoftFade
 from .spatial import RoomPlans
+from .zones import RoomZones
 from .view import async_remove_view, async_setup_view
 from .websocket_api import async_setup_websocket_api
 
@@ -62,6 +64,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SceneStudioConfigEntry) 
     await soft_fade.async_load()
     room_plans = RoomPlans(hass)
     await room_plans.async_load()
+    zones = RoomZones(hass)
+    await zones.async_load()
 
     async def activate(scene, targets, transition, context):
         return await async_activate_scene(hass, scene, targets, None, transition, context)
@@ -79,6 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SceneStudioConfigEntry) 
         soft_fade=soft_fade,
         lamp_modes=room_cycle.LampModes(hass),
         room_plans=room_plans,
+        zones=zones,
     )
     # stopped in reverse order on unload
     entry.async_on_unload(dynamic_scenes.stop_all)

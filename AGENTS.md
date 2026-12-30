@@ -167,6 +167,8 @@ be installed next to it; `migrate.py` imports data from Scene Presets (domain `s
   together, pins, what is saved), `hooks/useLiveLights.ts` changes by hand on top of the states,
   `lightSender.ts` sends only the newest change per light and waits for slow bridges, `activeScene.ts` the scene
   a room shows (also used by `ScenesPage.tsx`), `roomStyles.ts`
+- Zones (fork): `zones.py` stores the light groups chosen per area (websocket `get_zones`, `set_zones`), `js/zones.ts` which
+  group fits a room, which scene belongs to a zone and the active scene of some lights, `ZonesDialog`
 - `light_colors` (fork): own color per light, field of the services and `LightOptions`; `presets.py`
   `_own_color_command`. Scenes saved from the light have the hidden preset `OWN_COLORS_PRESET_ID`. Dynamic scenes
   apply own colors once and leave these lights alone. Websocket command `light_changed`: changes by hand in a running dynamic scene

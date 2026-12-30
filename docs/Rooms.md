@@ -19,11 +19,29 @@ if all are off, the slider turns the room on. Tap a card to open the room.
 
 Hue rooms and light groups are shown as their single lights.
 
+## Zones
+
+A zone is a part of a room you control on its own, for example the ceiling lights and the low lights of a living room.
+Zones are **light groups of Home Assistant**: group helpers, Hue zones and Zigbee2MQTT groups. A group can be a zone if
+all of its lights are in the room and it does not contain every light of the room.
+
+1. Open the room and tap **Zones** (admins only), choose the groups and save. The choice applies to all users and devices.
+2. A row with **All** and your zones appears above the scenes. Choose a zone: the slider, the switch, the lights, the
+   scenes and **Save current light** now apply to this zone only.
+
+- A scene belongs to a zone when all of its lights are in it; you do not have to assign it. Every other scene is under **All**.
+- Every zone shows the scene that is active on its lights. A scene of the whole room is active in all zones until a zone
+  gets its own.
+- To create a zone that mixes brands: *Settings → Devices & services → Helpers → Create helper → Group → Light group*.
+- The name of a zone is the name of the group. Rename the group to change it.
+- The scenes tab, the room card and `step_room_scene` do not know zones: there, scenes of zones are scenes of the room.
+
 ## Color wheel
 
 - Lights with the same color share **one pin** and move together. The number says how many they are.
 - Tap one light of a shared pin below the wheel to take it out and change only that one.
 - Let a pin go close to another one and the lights join.
+- Lights that share a pin stay together, although different models report the same color slightly differently.
 - Tap anywhere on the wheel to put the selected lights there.
 - The two round buttons switch between colors and white tones (2000–6500 K).
 - The slider dims the selected lights together.

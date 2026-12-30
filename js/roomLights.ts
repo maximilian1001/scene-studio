@@ -74,9 +74,17 @@ export function readLight(state: any, id: string, change?: LightChange): LiveLig
 
 export const kelvinRgb = (kelvin: number): RGB => xyToRgb(kelvinToXy(clamp(kelvin, KELVIN_MIN, KELVIN_MAX)));
 
-/** Hue and saturation of an xy color, as light.turn_on takes them. */
-export const xyToHs = (xy: XY): [number, number] => {
-    const [h, s] = rgbToHsv(xyToRgb(xy));
+/** Hue and saturation of an xy color with the wide gamut Home Assistant uses (color_xy_to_hs), not that of the screen. */
+export const xyToHs = ({x, y}: XY): [number, number] => {
+    const X = x / y;
+    const Z = (1 - x - y) / y;
+    const rgb = [
+        X * 1.656492 - 0.354851 - Z * 0.255038,
+        -X * 0.707196 + 1.655397 + Z * 0.036152,
+        X * 0.051713 - 0.121364 + Z * 1.011530
+    ].map(v => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)).map(v => Math.max(0, v));
+    const max = Math.max(...rgb, 1e-6);
+    const [h, s] = rgbToHsv(rgb.map(v => v / max * 255) as RGB);
     return [Math.round(h * 10) / 10, Math.round(s * 1000) / 10];
 };
 
@@ -224,12 +232,43 @@ export function turnOnData(light: LiveLight, change: LightChange): any {
     };
 }
 
+// ---- lights report another color than the one they were asked for (gamut, rounding) ----
+
+/** What a light was asked to show; ``best``: how close its report came so far, ``limit``: how far off it may be. */
+export type Asked = {show: LightChange, sent: LightChange, best: number, limit: number};
+
+const colorOnly = (c: LightChange): LightChange => (c.hs ? {hs: c.hs} : {kelvin: c.kelvin});
+
+export const ask = (show: LightChange, sent: LightChange, limit: number): Asked =>
+    ({show: colorOnly(show), sent: colorOnly(sent), best: Infinity, limit});
+
+/**
+ * The light still shows what it was asked for, within what this light can do. Two lights set to the same
+ * color stay together then, although each of them reports it a little differently.
+ */
+export function stillShows(light: LiveLight, asked: Asked): boolean {
+    if (!light.on || !light.available || light.mode !== (asked.sent.hs ? "color" : "white")) {
+        return false;
+    }
+    const is = pointOf(light);
+    const want = pointOf({...light, ...asked.sent} as LiveLight);
+    const off = Math.hypot(is.x - want.x, is.y - want.y);
+    if (off > asked.limit || off > asked.best + 0.04) {
+        return false;
+    }
+    asked.best = Math.min(asked.best, off);
+    return true;
+}
+
+/** Own color of a scene as a change of a light. */
+export const ownColorChange = (c: OwnColor): LightChange => ("kelvin" in c ? {kelvin: c.kelvin} : {hs: xyToHs(c)});
+
 // ---- saving the light in the room as a scene ----
 
 const NO_EFFECT = ["off", "none", "solid"];
 
 /** What the lights show now, as settings of a scene: every light with its own color and brightness. */
-export function captureLights(states: any, ids: Array<string>): any {
+export function captureLights(states: any, ids: Array<string>, shown: Array<LiveLight> = []): any {
     const captured = {
         light_colors: {} as {[id: string]: OwnColor},
         light_brightness: {} as {[id: string]: number},
@@ -259,6 +298,18 @@ export function captureLights(states: any, ids: Array<string>): any {
             captured.light_effects[id] = attrs.effect;
         }
     });
+    // lights that share a pin get the same color in the scene, the strongest one any of them reports
+    (["color", "white"] as const).forEach(tab => pinsOf(shown, tab).filter(p => p.lights.length > 1).forEach(pin => {
+        const members = pin.lights.filter(l => captured.light_colors[l.id]);
+        const strongest = members.filter(l => "x" in captured.light_colors[l.id])
+            .sort((a, b) => readLight(states[b.id], b.id).hs[1] - readLight(states[a.id], a.id).hs[1])[0];
+        const same = tab === "white" ? {kelvin: Math.round(pin.lights[0].kelvin)} : strongest && captured.light_colors[strongest.id];
+        if (same) {
+            members.forEach(l => {
+                captured.light_colors[l.id] = same;
+            });
+        }
+    }));
     return Object.fromEntries(Object.entries(captured).filter(([, values]) => Object.keys(values).length > 0));
 }
 
@@ -272,18 +323,18 @@ const SCENE_KEYS = [
 ];
 
 /** save_scene for a new scene from the light in the room. Lights that are not available are left out. */
-export function newSceneFromLight(states: any, ids: Array<string>, id: string, name: string): any {
+export function newSceneFromLight(states: any, ids: Array<string>, id: string, name: string, shown?: Array<LiveLight>): any {
     const available = ids.filter(e => readLight(states?.[e], e).available);
     return {
         id, name, dynamic: false, preset_id: OWN_COLORS_PRESET_ID, targets: {entity_id: available},
-        ...captureLights(states, available)
+        ...captureLights(states, available, shown)
     };
 }
 
 /** save_scene that keeps the scene (name, picture, lights it controls) and gives it the light in the room. */
-export function sceneWithLight(states: any, scene: SavedScene, ids: Array<string>): any {
+export function sceneWithLight(states: any, scene: SavedScene, ids: Array<string>, shown?: Array<LiveLight>): any {
     const kept = Object.fromEntries(SCENE_KEYS.filter(k => scene[k] !== undefined && scene[k] !== null).map(k => [k, scene[k]]));
-    const now = captureLights(states, ids);
+    const now = captureLights(states, ids, shown);
     // lights that cannot be reached right now keep what the scene had for them
     const keep = (key: string) => {
         const old = Object.fromEntries(Object.entries(scene[key] ?? {}).filter(([e]) => !readLight(states?.[e], e).available));

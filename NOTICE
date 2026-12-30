@@ -29,4 +29,5 @@ engine are the work of the original author.
 
 Changes in the fork of maximilian1001 (2026, https://github.com/maximilian1001/scene-studio):
 - Rooms tab: rooms and lights in their current color, dimming, color wheel with shared pins
+- Zones: light groups of a room with their own scenes
 - Own color per light in scenes, saving the current light as a scene

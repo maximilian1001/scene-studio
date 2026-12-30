@@ -209,6 +209,32 @@ def async_setup_websocket_api(_hass, dynamic_scene_manager, saved_scene_store=No
 
     websocket_api.async_register_command(_hass, ws_delete_room_plan)
 
+    @websocket_api.websocket_command({vol.Required("type"): "scene_studio/get_zones"})
+    @websocket_api.callback
+    def ws_get_zones(hass, connection, msg) -> None:
+        """Light groups shown as zones of a room, by area id."""
+        data = find_data(hass)
+        connection.send_result(msg["id"], {"zones": data.zones.get_all() if data else {}})
+
+    websocket_api.async_register_command(_hass, ws_get_zones)
+
+    @websocket_api.websocket_command({
+        vol.Required("type"): "scene_studio/set_zones",
+        vol.Required("area_id"): cv.string,
+        vol.Required("groups"): vol.All([cv.entity_id], [vol.Match(r"^light\.")]),
+    })
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_set_zones(hass, connection, msg) -> None:
+        data = find_data(hass)
+        if data is None:
+            connection.send_error(msg["id"], "not_loaded", "Scene Studio is not set up")
+            return
+        await data.zones.async_set(msg["area_id"], msg["groups"])
+        connection.send_result(msg["id"], {"zones": data.zones.get_all()})
+
+    websocket_api.async_register_command(_hass, ws_set_zones)
+
     @websocket_api.websocket_command({vol.Required("type"): "scene_studio/get_daytime"})
     @websocket_api.callback
     def ws_get_daytime(hass, connection, msg) -> None:

@@ -121,15 +121,16 @@ export const App : React.FunctionComponent<{
         hass.callService("scene_studio", "stop_dynamic_scene", {id: id}).finally(() => fetchRunning());
     };
 
-    const openNewScene = (areaId?: string) => {
+    const openNewScene = (areaId?: string, group?: string) => {
         const last = readLocalStorage<string>("scene_studio_last_preset", "");
         const presetId = last && presetMap[last] ? last : (favorites()[0] ?? "");
         setDraft({
             name: "",
             areaId,
             presetId,
-            targets: areaId ? {area_id: [areaId]} : {},
-            tun: {...DEFAULT_TUNABLES},
+            // a zone of the room view: the lights of its group, one by one
+            targets: group ? {entity_id: [group]} : areaId ? {area_id: [areaId]} : {},
+            tun: {...DEFAULT_TUNABLES, ...(group ? {expandGroups: true} : {})},
             exclude: [],
             keepGroups: [],
             optional: [],

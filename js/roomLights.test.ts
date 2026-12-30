@@ -3,8 +3,8 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {LightSender} from "./lightSender";
 import {
-    LiveLight, OWN_COLORS_PRESET_ID, averagePct, canTakeLight, captureLights, changeAt, dimTogether, fitChange, newSceneFromLight,
-    ownColorsImage, pinMates, pinsOf, pointOf, readLight, roomColors, sceneWithLight, turnOnData
+    LiveLight, OWN_COLORS_PRESET_ID, ask, averagePct, canTakeLight, captureLights, changeAt, dimTogether, fitChange, newSceneFromLight,
+    ownColorsImage, pinMates, pinsOf, pointOf, readLight, roomColors, sceneWithLight, stillShows, turnOnData, xyToHs
 } from "./roomLights";
 
 const state = (value: string, attributes: any = {}) => ({state: value, attributes: {supported_color_modes: ["color_temp", "xy"], ...attributes}});
@@ -160,5 +160,33 @@ describe("LightSender", () => {
         sender.push("a", {hs_color: [1, 2]});
         await vi.advanceTimersByTimeAsync(500);
         expect(sent[1]).toEqual({brightness_pct: 7, hs_color: [1, 2]});
+    });
+});
+
+describe("lights that report another color than they were asked for", () => {
+    const at = (hs: [number, number]) => readLight(colored(hs), "light.cube");
+    it("still shows what it was asked for, until it changes", () => {
+        const asked = ask({hs: [120, 90]}, {hs: [120, 90]}, 0.45);
+        expect(stillShows(at([30, 80]), asked)).toBe(false);   // not there yet
+        expect(stillShows(at([128, 80]), asked)).toBe(true);
+        expect(stillShows(at([128, 81]), asked)).toBe(true);
+        expect(stillShows(at([140, 80]), asked)).toBe(false);  // changed from elsewhere
+        expect(stillShows(readLight(STATES["light.white"], "light.white"), asked)).toBe(false);
+    });
+    it("saves one color for lights that share a pin", () => {
+        const states = {"light.a": colored([120, 80], 255, [0.3, 0.5]), "light.b": colored([128, 90], 255, [0.2, 0.7])};
+        const shown = Object.entries(states).map(([id, s]) => readLight(s, id, {hs: [120, 90]}));
+        const same = {x: 0.2, y: 0.7};
+        expect(captureLights(states, Object.keys(states), shown).light_colors).toEqual({"light.a": same, "light.b": same});
+    });
+});
+
+describe("xy to hue and saturation", () => {
+    it("gives what Home Assistant reports", () => {
+        ([[0.6, 0.33, 9.886, 69.02], [0.25, 0.12, 266.932, 69.02], [0.25, 0.6, 109.5, 62.745]]).forEach(([x, y, h, s]) => {
+            const [hue, sat] = xyToHs({x, y});
+            expect(Math.abs(hue - h)).toBeLessThan(1);
+            expect(Math.abs(sat - s)).toBeLessThan(1);
+        });
     });
 });

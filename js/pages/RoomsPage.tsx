@@ -13,6 +13,8 @@ import {DAYTIME_PRESET_ID, MUSIC_PRESET_ID, SavedScene, entityAreaId, newId, pre
 import {Dimmer, LampTile, Toggle} from "../components/room/Parts";
 import {LightSheet} from "../components/room/LightSheet";
 import {SaveLightDialog} from "../components/room/SaveLightDialog";
+import {ZonesDialog} from "../components/room/ZonesDialog";
+import {SceneOfRoom, Zone, activeSceneOn, fitsRoom, isLightGroup, zoneOfScene} from "../zones";
 
 type Room = {id: string, name: string, icon: string, lights: Array<string>};
 
@@ -59,6 +61,79 @@ function useRooms(hass: any): Array<Room> | null {
         .sort((a, b) => a.name.localeCompare(b.name)), [lights, hass?.areas]);
 }
 
+type RoomZones = {
+    /** light groups that can be a zone of this room */
+    groups: Array<Zone>,
+    chosen: Array<Zone>,
+    /** as stored, also while the scenes are still being looked up */
+    ids: Array<string>,
+    /** lights of the scenes, by scene id; empty while the room has no zones */
+    sceneLights: {[id: string]: Array<string>},
+    save: (ids: Array<string>) => Promise<void>
+};
+
+function useZones(hass: any, room: Room | undefined, scenes: Array<SavedScene>): RoomZones {
+    const hassRef = useRef(hass);
+    hassRef.current = hass;
+    const [config, setConfig] = useState<{[areaId: string]: Array<string>}>({});
+    const [groups, setGroups] = useState<{room: string, groups: Array<Zone>} | null>(null);
+    const [sceneLights, setSceneLights] = useState<{[id: string]: Array<string>} | null>(null);
+
+    useEffect(() => {
+        hassRef.current.callWS({type: "scene_studio/get_zones"}).then((r: any) => setConfig(r?.zones ?? {})).catch(() => {/* no zones then */});
+    }, []);
+
+    const roomKey = room ? JSON.stringify([room.id, room.name, ...room.lights]) : "";
+    const groupKey = room ? Object.keys(hass?.states ?? {}).filter(e => e.startsWith("light.") && isLightGroup(hass.states[e])).sort()
+        .map(e => e + "=" + hass.states[e].attributes.friendly_name).join("|") : "";
+    useEffect(() => {
+        if (!room) {
+            return;
+        }
+        let current = true;
+        const ids = Object.keys(hassRef.current.states).filter(e => e.startsWith("light.") && isLightGroup(hassRef.current.states[e]));
+        Promise.all(ids.map(async id => ({
+            id,
+            name: stripRoomName(hassRef.current.states[id].attributes.friendly_name ?? id, room.name),
+            lights: await singleLights(hassRef.current, {entity_id: [id]}).catch(() => [])
+        }))).then(found => current && setGroups({
+            room: room.id,
+            groups: found.filter(g => fitsRoom(g.lights, room.lights)).sort((a, b) => a.name.localeCompare(b.name))
+        }));
+        return () => {
+            current = false;
+        };
+    }, [roomKey, groupKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const fitting = groups && room && groups.room === room.id ? groups.groups : [];
+    const chosen = room ? (config[room.id] ?? []).map(id => fitting.find(g => g.id === id)).filter((g): g is Zone => !!g) : [];
+    const sceneKey = chosen.length > 0 ? JSON.stringify(scenes.map(s => [s.id, s.targets, s.exclude])) : "";
+    useEffect(() => {
+        let current = true;
+        if (!sceneKey) {
+            setSceneLights(null);
+            return;
+        }
+        Promise.all(scenes.map(async s => [s.id, await singleLights(hassRef.current, s.targets, s.exclude ?? []).catch(() => [])] as const))
+            .then(found => current && setSceneLights(Object.fromEntries(found)));
+        return () => {
+            current = false;
+        };
+    }, [sceneKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    return {
+        groups: fitting,
+        // shown once it is known which scene belongs where
+        chosen: sceneLights ? chosen : [],
+        ids: chosen.map(z => z.id),
+        sceneLights: sceneLights ?? {},
+        save: async (ids) => {
+            const result = await hassRef.current.callWS({type: "scene_studio/set_zones", area_id: room!.id, groups: ids});
+            setConfig(result?.zones ?? {});
+        }
+    };
+}
+
 const lampCount = (t: Translate, lights: Array<LiveLight>): string => {
     const on = lights.filter(l => l.on && l.available).length;
     return on === 0 ? t("rv_all_off") : on === lights.length ? t("rv_all_on") : t("rv_n_on", {n: on, all: lights.length});
@@ -72,7 +147,7 @@ export const RoomsPage: React.FunctionComponent<{
     running: Array<RunningScene>,
     onActivate: (id: string) => void,
     onEdit: (scene: SavedScene) => void,
-    onNew: (areaId?: string) => void,
+    onNew: (areaId?: string, group?: string) => void,
     onSaved: () => void,
     onRunningChanged: () => void
 }> = ({hass, t, savedScenes, presetMap, running, onActivate, onEdit, onNew, onSaved, onRunningChanged}) => {
@@ -84,6 +159,8 @@ export const RoomsPage: React.FunctionComponent<{
     const [openRoom, setOpenRoom] = useState<string | null>(null);
     const [lamp, setLamp] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const [zoneId, setZoneId] = useState<string | null>(null);
+    const [choosing, setChoosing] = useState(false);
     // the light was changed by hand since a scene was started or saved: offer to save it
     const [touched, setTouched] = useState<string | null>(null);
     const [toast, setToast] = useState<{text: string, key: number} | null>(null);
@@ -103,6 +180,7 @@ export const RoomsPage: React.FunctionComponent<{
         const back = () => {
             setLamp(null);
             setSaving(false);
+            setChoosing(false);
             setOpenRoom(null);
         };
         window.addEventListener("popstate", back);
@@ -111,6 +189,7 @@ export const RoomsPage: React.FunctionComponent<{
     const enter = (id: string) => {
         window.history.pushState({sceneStudioRoom: id}, "");
         setOpenRoom(id);
+        setZoneId(null);
         setTouched(null);
     };
     const leave = () => {
@@ -125,6 +204,20 @@ export const RoomsPage: React.FunctionComponent<{
         .filter(scene => room && sceneAreaId(hass, scene) === room.id)
         .map(scene => ({scene, entityId: sceneEntityId(hass, scene.id)})), [savedScenes, room?.id, hass?.states, hass?.entities]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    const zones = useZones(hass, room, scenes.map(s => s.scene));
+    const withLights: Array<SceneOfRoom> = scenes.map(s => ({...s, lights: zones.sceneLights[s.scene.id] ?? []}));
+    const activeOf = (lights: Array<string>) => activeSceneOn(hass, lights, withLights, running);
+    const zone = zones.chosen.find(z => z.id === zoneId);
+    const activeId = !room ? undefined : zones.chosen.length > 0 ? activeOf((zone ?? room).lights) : activeSceneId(hass, room.id, scenes, running);
+    const activeScene = scenes.find(s => s.scene.id === activeId)?.scene;
+
+    // lights report the colors of a scene a little differently: those with the same color stay together
+    useEffect(() => {
+        if (activeScene?.light_colors) {
+            live.expect(Object.keys(activeScene.light_colors), activeScene.light_colors, false);
+        }
+    }, [activeScene]); // eslint-disable-line react-hooks/exhaustive-deps
+
     if (rooms === null) {
         return <div className={"sp-empty"}/>;
     }
@@ -133,10 +226,10 @@ export const RoomsPage: React.FunctionComponent<{
     }
 
     /** switch and slider of a room, the same in the overview and in the room */
-    const controls = (r: Room, lights: Array<LiveLight>) => {
+    const controls = (r: {id: string, name: string}, lights: Array<LiveLight>) => {
         const on = lights.some(l => l.on && l.available);
         const ids = lights.map(l => l.id);
-        const touch = () => openRoom === r.id && setTouched(r.id);
+        const touch = () => openRoom && setTouched(r.id);
         return {
             toggle: <Toggle
                 on={on}
@@ -211,12 +304,22 @@ export const RoomsPage: React.FunctionComponent<{
         );
     }
 
-    const lights = live.get(room.lights).sort((a, b) => a.name.localeCompare(b.name));
-    const {toggle, dimmer} = controls(room, lights);
-    const activeId = activeSceneId(hass, room.id, scenes, running);
-    const active = scenes.find(s => s.scene.id === activeId)?.scene;
-    const target = canTakeLight(active) ? active : undefined;
-    const changed = touched === room.id;
+    // what the page is about: the room or one of its zones
+    const place = zone ?? room;
+    const lights = live.get(place.lights).sort((a, b) => a.name.localeCompare(b.name));
+    const {toggle, dimmer} = controls(place, lights);
+    const shownScenes = zones.chosen.length > 0 ? withLights.filter(s => zoneOfScene(s.lights, zones.chosen) === zone?.id) : scenes;
+    // the light of a zone is not written into a scene of the whole room, nor the other way round
+    const target = canTakeLight(activeScene) && shownScenes.some(s => s.scene.id === activeId) ? activeScene : undefined;
+    const shortName = (scene: SavedScene) => stripRoomName(stripRoomName(scene.name, room.name), zones.chosen.find(z => z.id === zoneOfScene(zones.sceneLights[scene.id] ?? [], zones.chosen))?.name ?? "");
+    const start = (id: string) => {
+        const scene = savedScenes?.find(s => s.id === id);
+        setTouched(null);
+        // all lights of the room: what they were asked for before is over
+        live.expect(zones.sceneLights[id] ?? room.lights, scene?.light_colors ?? {}, true);
+        onActivate(id);
+    };
+    const changed = touched === place.id;
     const anyOn = lights.some(l => l.on && l.available);
     const say = (text: string) => setToast({text, key: Date.now()});
 
@@ -239,7 +342,7 @@ export const RoomsPage: React.FunctionComponent<{
     const saveNew = async (name: string) => {
         await live.settle();
         const id = newId();
-        await save(newSceneFromLight(hassRef.current.states, room.lights, id, name), name);
+        await save(newSceneFromLight(hassRef.current.states, place.lights, id, name, live.get(place.lights)), name);
         await assignRoom(id).catch(() => {/* the scene is saved, only the room failed */});
         // it shows what the room shows: mark it as the active scene
         onActivate(id);
@@ -248,7 +351,7 @@ export const RoomsPage: React.FunctionComponent<{
     const update = async (scene: SavedScene) => {
         await live.settle();
         const ids = await singleLights(hassRef.current, scene.targets, scene.exclude ?? []);
-        await save(sceneWithLight(hassRef.current.states, scene, ids), scene.name);
+        await save(sceneWithLight(hassRef.current.states, scene, ids, live.get(ids)), scene.name);
     };
 
     return (
@@ -258,7 +361,7 @@ export const RoomsPage: React.FunctionComponent<{
                 <div className={"sp-roomcard-head"}>
                     <button className={"sp-round"} aria-label={t("back")} title={t("back")} onClick={leave}><HaIcon icon={"mdi:arrow-left"} size={22}/></button>
                     <span className={"sp-roomcard-text"}>
-                        <span className={"sp-roomcard-name"}>{room.name}</span>
+                        <span className={"sp-roomcard-name"}>{zone ? `${room.name} · ${zone.name}` : room.name}</span>
                         <span className={"sp-roomcard-sub"}>{lampCount(t, lights)}</span>
                     </span>
                     {toggle}
@@ -266,21 +369,53 @@ export const RoomsPage: React.FunctionComponent<{
                 {dimmer}
             </div>
 
+            {
+                (zones.chosen.length > 0 || (isAdmin && room.lights.length > 1)) &&
+                <div className={"sp-zones"}>
+                    {zones.chosen.length > 0 && [undefined, ...zones.chosen].map(z => {
+                        const shows = scenes.find(s => s.scene.id === activeOf((z ?? room).lights))?.scene;
+                        // for all: only a scene of the whole room
+                        const name = shows && (z || !zoneOfScene(zones.sceneLights[shows.id] ?? [], zones.chosen)) ? shortName(shows) : "";
+                        return (
+                            <button
+                                key={z?.id ?? "all"}
+                                className={"sp-zone" + (z?.id === zone?.id ? " active" : "")}
+                                aria-pressed={z?.id === zone?.id}
+                                data-zone-id={z?.id ?? "all"}
+                                onClick={() => setZoneId(z?.id ?? null)}
+                            >
+                                <span>{z?.name ?? t("rv_all")}</span>
+                                {name && <span className={"sp-zone-scene"}>{name}</span>}
+                            </button>
+                        );
+                    })}
+                    {
+                        isAdmin &&
+                        <button className={"sp-zone sp-zones-edit"} aria-label={t("rv_zones")} title={t("rv_zones")} onClick={() => setChoosing(true)}>
+                            <HaIcon icon={zones.chosen.length > 0 ? "mdi:pencil" : "mdi:select-group"} size={18}/>
+                            {zones.chosen.length === 0 && <span>{t("rv_zones")}</span>}
+                        </button>
+                    }
+                </div>
+            }
+
             <section className={"sp-group"}>
-                <div className={"sp-section-head"}><h3>{t("tab_scenes")}</h3></div>
+                <div className={"sp-section-head"}>
+                    <h3>{t("tab_scenes")}</h3>
+                    {zone && activeScene && !shownScenes.some(s => s.scene.id === activeId) &&
+                        <span className={"sp-secondary sp-small"}>{t("rv_room_scene", {name: shortName(activeScene)})}</span>}
+                </div>
+                {zone && shownScenes.length === 0 && <div className={"sp-secondary sp-small"}>{t("rv_no_zone_scenes")}</div>}
                 <div className={"sp-grid small"}>
-                    {scenes.map(({scene}) => (
+                    {shownScenes.map(({scene}) => (
                         <PresetTile
                             small
                             key={"scene_" + scene.id}
                             id={scene.id}
-                            name={stripRoomName(scene.name, room.name)}
+                            name={shortName(scene)}
                             title={scene.name}
                             imgSrc={ownColorsImage(scene) ?? presetImage(presetMap[scene.preset_id])}
-                            onClick={(id) => {
-                                setTouched(null);
-                                onActivate(id);
-                            }}
+                            onClick={start}
                             actionIcon={scene.id === activeId ? "mdi:pencil" : undefined}
                             actionLabel={t("edit")}
                             onActionClick={() => onEdit(scene)}
@@ -290,7 +425,7 @@ export const RoomsPage: React.FunctionComponent<{
                         />
                     ))}
                     <NewTile small className={"sp-save-light-tile"} label={t("rv_save_light")} icon={"mdi:content-save-plus-outline"} onClick={() => setSaving(true)}/>
-                    <NewTile small label={t("rv_from_preset")} icon={"mdi:palette-outline"} onClick={() => onNew(room.id)}/>
+                    <NewTile small label={t("rv_from_preset")} icon={"mdi:palette-outline"} onClick={() => onNew(room.id, zone?.id)}/>
                 </div>
             </section>
 
@@ -308,12 +443,12 @@ export const RoomsPage: React.FunctionComponent<{
                             onTap={() => (light.dimmable ? setLamp(light.id) : live.toggle([light.id], !light.on))}
                             onToggle={(on) => {
                                 live.toggle([light.id], on);
-                                setTouched(room.id);
+                                setTouched(place.id);
                             }}
                             onDim={(pct) => live.change(light.id, {pct})}
                             onDimEnd={() => {
                                 live.release([light.id], "brightness");
-                                setTouched(room.id);
+                                setTouched(place.id);
                             }}
                         />
                     ))}
@@ -333,11 +468,11 @@ export const RoomsPage: React.FunctionComponent<{
                 <LightSheet
                     key={lamp}
                     t={t}
-                    room={room.name}
+                    room={place.name}
                     ids={lights.map(l => l.id)}
                     initial={lamp}
                     live={live}
-                    onTouched={() => setTouched(room.id)}
+                    onTouched={() => setTouched(place.id)}
                     onSave={() => setSaving(true)}
                     onClose={() => setLamp(null)}
                 />
@@ -347,11 +482,23 @@ export const RoomsPage: React.FunctionComponent<{
                 <SaveLightDialog
                     t={t}
                     scene={target}
-                    sceneName={target && stripRoomName(target.name, room.name)}
-                    suggestion={room.name + " "}
+                    sceneName={target && shortName(target)}
+                    suggestion={(zone ? `${room.name} ${zone.name}` : room.name) + " "}
                     onSaveNew={saveNew}
                     onUpdate={update}
                     onClose={() => setSaving(false)}
+                />
+            }
+            {
+                choosing &&
+                <ZonesDialog
+                    t={t}
+                    room={room.name}
+                    groups={zones.groups}
+                    chosen={zones.ids}
+                    lightName={(id) => hass.states[id]?.attributes?.friendly_name ?? id}
+                    onSave={zones.save}
+                    onClose={() => setChoosing(false)}
                 />
             }
             {toast && <div key={toast.key} className={"sp-toast"} onAnimationEnd={() => setToast(null)}>{toast.text}</div>}

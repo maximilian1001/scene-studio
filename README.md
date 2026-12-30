@@ -24,6 +24,7 @@
 | **Rooms tab** | Every room as a card in its current colors, with a switch and a brightness slider. The new start page of the panel. |
 | **Lights of a room** | Tiles in the color the lights have right now. **Hold and move** to dim, **tap** for the color wheel. |
 | **Color wheel** | Lights with the same color share one pin and move together. Tap a light to take it out, drop a pin on another one to join them. Colors and white tones. |
+| **Zones** | Light groups inside a room, e.g. *Ceiling* and *Low lights*, each with its own scenes, slider, switch and active scene. Uses the groups you have in Home Assistant, Hue zones too. |
 | **Save current light** | Set the lights the way you like and save them, as a new scene or to the active one. No preset needed. |
 | **Own color per light** | Every light of a scene can have its own fixed color and brightness, also in the scene editor and in the services (`light_colors`). |
 | **Works with dynamic scenes** | Dim lights while a dynamic scene runs, it keeps your brightness. A light you recolor leaves the scene, the others go on. |

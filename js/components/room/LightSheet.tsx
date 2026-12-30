@@ -10,7 +10,7 @@ import {rgbToHex} from "../../palette";
 import {Dimmer, LampTile} from "./Parts";
 
 /** a finger lets go this close to another pin: the lights join it */
-const SNAP_DISTANCE = 0.1;
+const SNAP_DISTANCE = 0.15;
 /** a finger this close takes a pin, elsewhere the disc moves the selected lights there */
 const GRAB_DISTANCE = 0.16;
 
