@@ -31,6 +31,7 @@ from .wled import preset_list
 
 from homeassistant.util import dt as dt_util
 from .daytime import day_order, next_changes, normalize, phase_at
+from .room_order import MODES as ROOM_ORDER_MODES
 
 LIGHT_COLOR = vol.Schema({vol.Required("x"): vol.Coerce(float), vol.Required("y"): vol.Coerce(float)})
 
@@ -234,6 +235,32 @@ def async_setup_websocket_api(_hass, dynamic_scene_manager, saved_scene_store=No
         connection.send_result(msg["id"], {"zones": data.zones.get_all()})
 
     websocket_api.async_register_command(_hass, ws_set_zones)
+
+    @websocket_api.websocket_command({vol.Required("type"): "scene_studio/get_room_order"})
+    @websocket_api.callback
+    def ws_get_room_order(hass, connection, msg) -> None:
+        """Order of the rooms: as in Home Assistant or an own one."""
+        data = find_data(hass)
+        connection.send_result(msg["id"], data.room_order.get() if data else {"mode": "ha", "order": []})
+
+    websocket_api.async_register_command(_hass, ws_get_room_order)
+
+    @websocket_api.websocket_command({
+        vol.Required("type"): "scene_studio/set_room_order",
+        vol.Required("mode"): vol.In(ROOM_ORDER_MODES),
+        vol.Optional("order"): [cv.string],
+    })
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_set_room_order(hass, connection, msg) -> None:
+        data = find_data(hass)
+        if data is None:
+            connection.send_error(msg["id"], "not_loaded", "Scene Studio is not set up")
+            return
+        await data.room_order.async_set(msg["mode"], msg.get("order"))
+        connection.send_result(msg["id"], data.room_order.get())
+
+    websocket_api.async_register_command(_hass, ws_set_room_order)
 
     @websocket_api.websocket_command({vol.Required("type"): "scene_studio/get_daytime"})
     @websocket_api.callback

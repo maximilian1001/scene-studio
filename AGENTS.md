@@ -167,6 +167,8 @@ be installed next to it; `migrate.py` imports data from Scene Presets (domain `s
   together, pins, what is saved), `hooks/useLiveLights.ts` changes by hand on top of the states,
   `lightSender.ts` sends only the newest change per light and waits for slow bridges, `activeScene.ts` the scene
   a room shows (also used by `ScenesPage.tsx`), `roomStyles.ts`
+- Order of the rooms (fork): `room_order.py` stores mode and own order (websocket `get_room_order`, `set_room_order`), mode `ha`
+  sorts the areas of Home Assistant (`config/area_registry/reorder`); `js/roomOrder.ts`, `ArrangeRooms`, `useDragOrder`
 - Zones (fork): `zones.py` stores the light groups chosen per area (websocket `get_zones`, `set_zones`), `js/zones.ts` which
   group fits a room, which scene belongs to a zone and the active scene of some lights, `ZonesDialog`
 - `light_colors` (fork): own color per light, field of the services and `LightOptions`; `presets.py`

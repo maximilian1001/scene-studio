@@ -13,6 +13,44 @@ export const ROOM_CSS = `
 .sp-roomcard-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .sp-roomcard-name { font-size: 17px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-roomcard-sub { font-size: 13px; opacity: 0.8; }
+/* zones of a room: smaller and indented under its card */
+.sp-overview, .sp-arrange-rooms { display: flex; flex-direction: column; gap: 16px; }
+.sp-room-with-zones { display: flex; flex-direction: column; gap: 6px; }
+.sp-zonecards { display: flex; flex-direction: column; gap: 6px; margin-left: 14px; padding-left: 10px; border-left: 2px solid var(--sp-line); }
+.sp-zonecard {
+    display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 12px; border-radius: 12px; cursor: pointer; outline: none;
+    background: var(--sp-card); color: var(--sp-text); border: 1px solid var(--sp-line);
+}
+.sp-zonecard.on { border-color: transparent; }
+.sp-zonecard:focus-visible { box-shadow: 0 0 0 3px var(--sp-accent); }
+.sp-zonecard-text { flex: 0 1 38%; min-width: 0; display: flex; flex-direction: column; }
+.sp-zonecard-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-zonecard-name { font-size: 14px; font-weight: 500; }
+.sp-zonecard-sub { font-size: 12px; opacity: 0.8; }
+.sp-zonecard-dim { flex: 1 1 0; min-width: 0; display: flex; }
+.sp-zonecard .sp-dimmer::-webkit-slider-runnable-track { height: 6px; }
+.sp-zonecard .sp-dimmer::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -6px; }
+.sp-zonecard .sp-toggle { width: 42px; height: 26px; }
+.sp-zonecard .sp-toggle > span { top: 3px; left: 3px; width: 20px; height: 20px; }
+.sp-zonecard .sp-toggle.on > span { transform: translateX(16px); }
+
+.sp-floor-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.sp-floor { margin: 0; font-size: 15px; font-weight: 500; color: var(--sp-muted); }
+.sp-order-modes { display: flex; border: 1px solid var(--sp-line); border-radius: 22px; overflow: hidden; }
+.sp-order-modes button { flex: 1 1 0; min-height: 44px; padding: 4px 10px; border: none; background: transparent; color: var(--sp-text); font-size: 14px; cursor: pointer; }
+.sp-order-modes button.active { background: var(--sp-accent); color: var(--sp-on-accent); font-weight: 500; }
+.sp-order-list { display: flex; flex-direction: column; gap: 8px; margin-top: -6px; }
+.sp-order-row {
+    display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 4px 0 16px; border-radius: 12px;
+    background: var(--sp-card); border: 1px solid var(--sp-line); user-select: none; -webkit-user-select: none;
+}
+.sp-order-row.dragging { border-color: var(--sp-accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+.sp-order-handle {
+    display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: none; background: transparent;
+    color: var(--sp-muted); touch-action: none; cursor: grab;
+}
+.sp-grid[hidden] { display: none; }
+.sp-grid.arranging .sp-drag { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .sp-room-page { display: flex; flex-direction: column; gap: 20px; }
 /* room under the bar with the changed light at the end of the page */
 .sp-room-page > section:last-of-type { padding-bottom: 8px; }

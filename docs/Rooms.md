@@ -9,11 +9,21 @@ Every room is a card in the colors its lights have right now, with a switch and 
 The slider keeps the proportions: a light at half the brightness of another stays at half. Lights that are off stay off;
 if all are off, the slider turns the room on. Tap a card to open the room.
 
+The [zones](#zones) of a room are smaller cards under it, each with its active scene, a slider and a switch. Tap one to open
+the room with this zone.
+
+**Sort** (admins) changes the order of the rooms for all users and devices:
+
+- **As in Home Assistant** (default): floors and areas in the order of *Settings → Areas*. Moving a room here changes the
+  order of the areas in Home Assistant itself. Rooms can be moved within their floor.
+- **Own order**: only for Scene Studio, without floors. New rooms go to the end. The order is kept when you switch back.
+
 ## In a room
 
 **← Rooms** at the top left, the **Rooms** tab and the back button of the phone lead back to all rooms.
 
 - **Scenes** of the room: tap to start. The active scene has a pencil that opens the [scene editor](Panel.md#scene-editor).
+  **Arrange** sorts the scenes, with a zone chosen those of the zone.
 - **Lights**, each in its current color:
   - **Tap** opens the color wheel (a plain on/off light is switched).
   - **Hold** and move the finger up or down to dim. With the keyboard: arrow up and down.

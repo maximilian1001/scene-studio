@@ -1,4 +1,4 @@
-# Modified by maximilian1001 (2026): zones of a room.
+# Modified by maximilian1001 (2026): zones of a room, order of the rooms.
 # Added by andrejem (2026): runtime data of the config entry (entry.runtime_data). Everything that
 # runs - saved scenes, dynamic scenes, optional lights, music scenes, gradient lamps - is created when
 # the entry is set up and stopped when it is unloaded, so the integration can be reloaded.
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from .music_scenes import MusicScenes
     from .optional_lights import OptionalLights
     from .room_cycle import LampModes
+    from .room_order import RoomOrder
     from .saved_scenes import SavedSceneStore
     from .soft_fade import SoftFade
     from .spatial import RoomPlans
@@ -39,6 +40,7 @@ class SceneStudioData:
     lamp_modes: LampModes  # (3.13) scene applied last to one lamp only, for step_room_scene
     room_plans: RoomPlans
     zones: RoomZones
+    room_order: RoomOrder
     # scene entities by saved scene id (scene.py), to mark a scene as activated
     scene_entities: dict = field(default_factory=dict)
 
