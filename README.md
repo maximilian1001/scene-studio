@@ -1,3 +1,52 @@
+> ## This is a fork of [Scene Studio](https://github.com/andrejem/scene-studio) by andrejem
+>
+> It adds a view for everyday use, inspired by the Hue app: rooms and lights in the color they have right now, dimming with one finger, and scenes made of exactly the light you see. Everything of the original is still there, its README follows [below](#original-readme).
+
+## What this fork adds
+
+<table>
+  <tr>
+    <td width="25%"><img src="https://raw.githubusercontent.com/maximilian1001/scene-studio/main/img/fork-rooms.png" alt="Rooms in their current color"></td>
+    <td width="25%"><img src="https://raw.githubusercontent.com/maximilian1001/scene-studio/main/img/fork-room.png" alt="Scenes and lights of a room"></td>
+    <td width="25%"><img src="https://raw.githubusercontent.com/maximilian1001/scene-studio/main/img/fork-dim.png" alt="Hold a light to dim it"></td>
+    <td width="25%"><img src="https://raw.githubusercontent.com/maximilian1001/scene-studio/main/img/fork-wheel.png" alt="Color wheel with shared pins"></td>
+  </tr>
+  <tr>
+    <td align="center">Rooms</td>
+    <td align="center">One room</td>
+    <td align="center">Hold to dim</td>
+    <td align="center">Color wheel</td>
+  </tr>
+</table>
+
+| Feature | What it does |
+|---|---|
+| **Rooms tab** | Every room as a card in its current colors, with a switch and a brightness slider. The new start page of the panel. |
+| **Lights of a room** | Tiles in the color the lights have right now. **Hold and move** to dim, **tap** for the color wheel. |
+| **Color wheel** | Lights with the same color share one pin and move together. Tap a light to take it out, drop a pin on another one to join them. Colors and white tones. |
+| **Save current light** | Set the lights the way you like and save them, as a new scene or to the active one. No preset needed. |
+| **Own color per light** | Every light of a scene can have its own fixed color and brightness, also in the scene editor and in the services (`light_colors`). |
+| **Works with dynamic scenes** | Dim lights while a dynamic scene runs, it keeps your brightness. A light you recolor leaves the scene, the others go on. |
+| **Easy on the bridge** | While you drag, only the newest change per light is sent, for Hue at most ten per second. |
+
+How it all works: **[Rooms](https://github.com/maximilian1001/scene-studio/blob/main/docs/Rooms.md)**
+
+### Install this fork
+
+It replaces the original (same integration, same data), so only one of them can be installed. Saved scenes and settings stay.
+
+> **Own presets and pictures** are in `custom_components/scene_studio/userdata`, and HACS deletes that folder in step 1. If you made any, copy the folder first and put it back after step 3 (before the restart).
+
+1. HACS: open *Scene Studio*, menu (⋮) → **Remove**. HACS says that the integration is still configured: choose **Ignore**, do not delete it there. Do not restart yet.
+2. HACS: menu (⋮) → **Custom repositories** → remove `andrejem/scene-studio`, add `https://github.com/maximilian1001/scene-studio`, type **Integration**.
+3. Download *Scene Studio* and restart Home Assistant.
+
+Versions are those of the original plus one number: `4.8.1.1` is the first version of this fork based on `4.8.1`.
+
+---
+
+<a id="original-readme"></a>
+
 <p align="center"><img src="https://raw.githubusercontent.com/andrejem/scene-studio/main/assets/logo/scene-studio.svg" width="120" alt="Scene Studio"></p>
 
 <h1 align="center">Scene Studio</h1>

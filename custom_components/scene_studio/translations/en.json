@@ -69,6 +69,10 @@
           "name": "Optional lights",
           "description": "Optional. Lights that take part only if they are on when the scene starts. If one is turned on later while the scene is active, it joins the scene."
         },
+        "light_colors": {
+          "name": "Color per light",
+          "description": "Optional. Own color for single lights instead of a color of the preset: x and y (CIE xy) or kelvin. In a dynamic scene these lights keep their color."
+        },
         "light_power": {
           "name": "Power per light",
           "description": "Optional. Set on/off-only lights at scene start. Enter on or off for each light you want to switch."
@@ -166,6 +170,10 @@
         "optional": {
           "name": "Optional lights",
           "description": "Optional. Lights that take part only if they are on when the scene starts. If one is turned on later while the scene is active, it joins the scene."
+        },
+        "light_colors": {
+          "name": "Color per light",
+          "description": "Optional. Own color for single lights instead of a color of the preset: x and y (CIE xy) or kelvin. In a dynamic scene these lights keep their color."
         },
         "light_power": {
           "name": "Power per light",
@@ -322,6 +330,10 @@
         "optional": {
           "name": "Optional lights",
           "description": "Optional. Lights that take part only if they are on when the scene starts. If one is turned on later while the scene is active, it joins the scene."
+        },
+        "light_colors": {
+          "name": "Color per light",
+          "description": "Optional. Own color for single lights instead of a color of the preset: x and y (CIE xy) or kelvin. In a dynamic scene these lights keep their color."
         },
         "light_power": {
           "name": "Power per light",

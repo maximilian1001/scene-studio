@@ -30,7 +30,9 @@ its lights. A new scene is named after room and preset (*Living room Relax*) unt
 The **pencil** on a scene opens the scene editor. **Arrange** next to a room name sorts the scenes by
 drag and drop, also for all rooms at once. Details: [Panel](Panel.md).
 
-Each scene can set brightness per light, not control some lights, let lights join only if they are on and
+You can also save the light as it is right now, without a preset: [Rooms](Rooms.md#save-the-current-light).
+
+Each scene can set color and brightness per light, not control some lights, let lights join only if they are on and
 control light groups as one light: [Lights of a scene](Lights%20of%20a%20scene.md).
 
 ## In automations

@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): own color per light (light_colors).
 # Added by andrejem (2026): persistent saved scenes (preset + targets + settings, music) and their
 # order on panel and room cards (order, set with Arrange in the panel).
 
@@ -37,6 +38,7 @@ SCENE_SETTING_KEYS = (
     "optional",
     "light_brightness",
     "light_power",
+    "light_colors",
     "light_effects",
     "light_presets",
     "gradient",

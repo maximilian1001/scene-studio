@@ -240,6 +240,20 @@
       "daytime": true
     },
     {
+      "id": "7c2e9a54-0d1b-4f6e-a3c8-5b9d1e7f2a60",
+      "categoryId": "aa328226-a847-4365-96f4-7d29fe4388bb",
+      "name": "Own colors",
+      "img": "7c2e9a54-0d1b-4f6e-a3c8-5b9d1e7f2a60.jpeg",
+      "bri": 255,
+      "lights": [
+        {
+          "x": 0.4578,
+          "y": 0.4101
+        }
+      ],
+      "hidden": true
+    },
+    {
       "id": "d648408d-58ab-4768-b192-47ce06dc8e61",
       "categoryId": "2f515d38-0dee-4988-9ea5-4baa560ea08c",
       "name": "Blossom",

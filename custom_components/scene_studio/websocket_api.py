@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): own color per light (light_colors), changes made by hand in the room view (light_changed).
 # Modified by cmgrayb (2026): opt-in group expansion in target previews.
 # Modified by andrejem (2026): added scene_studio/get_saved_scenes and
 # scene_studio/resolve_targets (lights of a scene, for brightness per light) commands,
@@ -14,6 +15,7 @@ from homeassistant.components import websocket_api
 import homeassistant.helpers.config_validation as cv
 
 from .optional_lights import split_optional
+from .permissions import async_check_control
 from .presets import is_onoff_light
 from .util import lights_of_targets
 from .migrate import async_import_status, async_import_scene_presets
@@ -320,6 +322,35 @@ def async_setup_websocket_api(_hass, dynamic_scene_manager, saved_scene_store=No
         connection.send_result(msg["id"], {"lights": result, "expandable": expandable})
 
     websocket_api.async_register_command(_hass, ws_resolve_targets)
+
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): "scene_studio/light_changed",
+            vol.Optional("brightness"): {cv.entity_id: vol.All(vol.Coerce(float), vol.Range(min=1, max=100))},
+            vol.Optional("color"): cv.entity_ids,
+        }
+    )
+    @websocket_api.async_response
+    async def ws_light_changed(hass, connection, msg) -> None:
+        """Lights were changed by hand in the room view: a running dynamic scene keeps their new
+        brightness, and lets go of lights that got another color."""
+        brightness = msg.get("brightness") or {}
+        color = msg.get("color") or []
+        await async_check_control(hass, connection.context(msg), [*brightness, *color])
+        for scene in list(dynamic_scene_manager.get_all()):
+            lights = scene.parameters.get("light_entity_ids") or []
+            mine = {entity_id: value for entity_id, value in brightness.items() if entity_id in lights}
+            if mine:
+                scene.parameters["light_brightness"] = {**(scene.parameters.get("light_brightness") or {}), **mine}
+            leaving = [entity_id for entity_id in color if entity_id in lights]
+            if leaving and len(leaving) == len(lights):
+                dynamic_scene_manager.delete_by_id(scene.id)
+            else:
+                for entity_id in leaving:
+                    scene.remove_light(entity_id)
+        connection.send_result(msg["id"])
+
+    websocket_api.async_register_command(_hass, ws_light_changed)
 
     def _scenes_using(preset_id):
         scenes = saved_scene_store.get_all() if saved_scene_store is not None else []

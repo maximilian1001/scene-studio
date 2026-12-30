@@ -1,3 +1,4 @@
+// Modified by maximilian1001 (2026): pictures of scenes with own colors; the active scene is found in activeScene.ts
 // Added by andrejem (2026): saved scenes grouped by room (area of the scene entity), tap to activate,
 // pencil to edit, "new scene" per room; tiles have the same size as on the presets tab.
 // Arrange (admins): drag scenes into place (mouse or finger), optionally the same order for all rooms
@@ -9,10 +10,10 @@ import {NewTile, PresetTile} from "../components/PresetTile";
 import HaIcon from "../components/hass/building_blocks/HaIcon";
 import {useLocalStorage} from "../hooks/useLocalStorage";
 import {RunningScene} from "../components/RunningStrip";
+import {NO_ROOM, activeSceneId} from "../activeScene";
+import {ownColorsImage} from "../roomLights";
 import {RoomPlanDialog} from "../components/RoomCanvas";
-import {DAYTIME_PRESET_ID, MUSIC_PRESET_ID, SavedScene, areaName, entityAreaId, presetImage, sceneAreaId, sceneEntityId, stripRoomName} from "../tunables";
-
-const NO_ROOM = "__none__";
+import {DAYTIME_PRESET_ID, MUSIC_PRESET_ID, SavedScene, areaName, presetImage, sceneAreaId, sceneEntityId, stripRoomName} from "../tunables";
 
 type Group = {key: string, name: string, scenes: Array<{scene: SavedScene, entityId?: string}>};
 
@@ -146,38 +147,9 @@ export const ScenesPage: React.FunctionComponent<{
     const activeIds = useMemo(() => {
         const ids = new Set<string>();
         groups.forEach(g => {
-            const inRoom = (r: RunningScene) =>
-                (r.parameters?.light_entity_ids ?? []).some((e: string) => (entityAreaId(hass, e) ?? NO_ROOM) === g.key);
-            // the scene a running dynamic scene was started from (4.2); without it (started by a service
-            // call) the first dynamic scene of the room with the same preset
-            const runningHere = g.scenes.find(({scene}) => running.some(r => r.parameters?.saved_scene_id === scene.id && inRoom(r))) ??
-                g.scenes.find(({scene}) => scene.dynamic && running.some(r => !r.parameters?.saved_scene_id &&
-                    (r.parameters?.preset_id === scene.preset_id || r.parameters?.preset_id === "music_" + scene.id) && inRoom(r)
-                ));
-            if (runningHere) {
-                ids.add(runningHere.scene.id);
-                return;
-            }
-            if (g.key === NO_ROOM) {
-                return;
-            }
-            const anyOn = Object.keys(hass?.entities ?? {}).some(e =>
-                e.startsWith("light.") && entityAreaId(hass, e) === g.key && hass.states?.[e]?.state === "on"
-            );
-            if (!anyOn) {
-                return;
-            }
-            let newest: string | undefined;
-            let newestTime = 0;
-            g.scenes.forEach(({scene, entityId}) => {
-                const time = Date.parse(hass?.states?.[entityId ?? ""]?.state ?? "") || 0;
-                if (time > newestTime) {
-                    newestTime = time;
-                    newest = scene.id;
-                }
-            });
-            if (newest) {
-                ids.add(newest);
+            const active = activeSceneId(hass, g.key, g.scenes, running);
+            if (active) {
+                ids.add(active);
             }
         });
         return ids;
@@ -274,7 +246,7 @@ export const ScenesPage: React.FunctionComponent<{
                                                 small
                                                 id={scene.id}
                                                 name={stripRoomName(scene.name, groupName(g))}
-                                                imgSrc={presetImage(presetMap[scene.preset_id])}
+                                                imgSrc={ownColorsImage(scene) ?? presetImage(presetMap[scene.preset_id])}
                                             />
                                         </div>;
                                     })}
@@ -287,7 +259,7 @@ export const ScenesPage: React.FunctionComponent<{
                                             id={scene.id}
                                             name={stripRoomName(scene.name, g.key === NO_ROOM ? "" : g.name)}
                                             title={scene.name}
-                                            imgSrc={presetImage(presetMap[scene.preset_id])}
+                                            imgSrc={ownColorsImage(scene) ?? presetImage(presetMap[scene.preset_id])}
                                             onClick={(id) => onActivate(id)}
                                             actionIcon={"mdi:pencil"}
                                             actionLabel={t("edit")}

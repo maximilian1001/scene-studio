@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): own color per light (light_colors).
 # Modified by cmgrayb (2026): opt-in expansion of Hue and hidden-member groups.
 # Modified by andrejem (2026): filter_targets() for the exclude list, groups kept as one light
 # and segment lights. Brightness per light (light_brightness), 0 % = off when the scene starts.
@@ -266,6 +267,21 @@ def lights_of_targets(hass, targets, exclude=None, keep_groups=None, *, expand_g
             hass, *(ensure_list(block.get(key)) for key in TARGET_KEYS), expand_groups=expand_groups
         )
     return filter_targets(hass, lights, entity_ids, excluded, keep_groups, expand_groups=expand_groups)
+
+
+def own_color_for(hass, entity_id, light_colors, *, expand_groups=False):
+    """Own color of a light from ``light_colors`` or None. Groups as in ``light_percent_for``."""
+    if not light_colors:
+        return None
+    if entity_id in light_colors:
+        return light_colors[entity_id]
+    for key, value in light_colors.items():
+        if entity_id in resolve_entity_ids(hass, key, expand_groups=expand_groups, warn_missing=False):
+            return value
+    for member in member_entity_ids(hass.states.get(entity_id)):
+        if member in light_colors:
+            return light_colors[member]
+    return None
 
 
 def light_percent_for(hass, entity_id, light_brightness, *, expand_groups=False):

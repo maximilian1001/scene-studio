@@ -1,9 +1,11 @@
+// Modified by maximilian1001 (2026): tab "Rooms"
 // Modified by andrejem (2026): presets can be reloaded after creating or changing one in the panel;
 // tabs "Scenes" / "Presets", running dynamic scenes on top, the scene editor and the import from Scene Presets;
 // preset data is loaded with the login of the user
 import React, {useEffect, useMemo, useRef, useState} from "react";
 import {PresetApplyPage} from "./pages/PresetApplyPage";
 import {ScenesPage} from "./pages/ScenesPage";
+import {RoomsPage} from "./pages/RoomsPage";
 import {Category, Preset} from "./types";
 import {useSessionStorage} from "./hooks/useSessionStorage";
 import {useLocalStorage} from "./hooks/useLocalStorage";
@@ -52,7 +54,7 @@ export const App : React.FunctionComponent<{
     const t = useMemo(() => makeTranslate(hass), [hass?.locale?.language, hass?.language]); // eslint-disable-line react-hooks/exhaustive-deps
     const [categories, setCategories] = useSessionStorage<Array<Category>>("scene_studio_categories",[]);
     const [presets, setPresets] = useSessionStorage<Array<Preset>>("scene_studio_presets",[]);
-    const [tab, setTab] = useLocalStorage<string>("scene_studio_tab", "scenes");
+    const [tab, setTab] = useLocalStorage<string>("scene_studio_start_tab", "rooms");
     const [savedScenes, setSavedScenes] = useState<Array<SavedScene> | null>(null);
     const [running, setRunning] = useState<Array<RunningScene>>([]);
     const [draft, setDraft] = useState<SceneDraft | null>(null);
@@ -135,6 +137,8 @@ export const App : React.FunctionComponent<{
         });
     };
 
+    const editScene = (scene: SavedScene) => setDraft(draftFromScene(scene, sceneToTunables(scene), sceneAreaId(hass, scene)));
+
     // soft fade (3.8): the lights Scene Studio fades itself, set once for all scenes
     const [softFadeOpen, setSoftFadeOpen] = useState(false);
 
@@ -155,7 +159,10 @@ export const App : React.FunctionComponent<{
             {softFadeOpen && <SoftFadeDialog hass={hass} t={t} onClose={() => setSoftFadeOpen(false)}/>}
 
             <div className={"sp-tabs"} role={"tablist"}>
-                <button role={"tab"} aria-selected={tab !== "presets"} className={"sp-tab" + (tab !== "presets" ? " active" : "")} onClick={() => setTab("scenes")}>
+                <button role={"tab"} aria-selected={tab === "rooms"} className={"sp-tab" + (tab === "rooms" ? " active" : "")} onClick={() => setTab("rooms")}>
+                    {t("tab_rooms")}
+                </button>
+                <button role={"tab"} aria-selected={tab === "scenes"} className={"sp-tab" + (tab === "scenes" ? " active" : "")} onClick={() => setTab("scenes")}>
                     {t("tab_scenes")}
                 </button>
                 <button role={"tab"} aria-selected={tab === "presets"} className={"sp-tab" + (tab === "presets" ? " active" : "")} onClick={() => setTab("presets")}>
@@ -183,7 +190,22 @@ export const App : React.FunctionComponent<{
                 />
 
                 {
-                    tab === "presets" ?
+                    tab === "rooms" &&
+                    <RoomsPage
+                        hass={hass}
+                        t={t}
+                        savedScenes={savedScenes}
+                        presetMap={presetMap}
+                        running={running}
+                        onActivate={activateScene}
+                        onEdit={editScene}
+                        onNew={openNewScene}
+                        onSaved={fetchSavedScenes}
+                        onRunningChanged={fetchRunning}
+                    />
+                }
+                {
+                    tab !== "rooms" && (tab === "presets" ?
                         <PresetApplyPage
                             hass={hass}
                             t={t}
@@ -214,11 +236,11 @@ export const App : React.FunctionComponent<{
                             presetMap={presetMap}
                             running={running}
                             onActivate={activateScene}
-                            onEdit={(scene) => setDraft(draftFromScene(scene, sceneToTunables(scene), sceneAreaId(hass, scene)))}
+                            onEdit={editScene}
                             onNew={openNewScene}
                             onShowPresets={() => setTab("presets")}
                             onReordered={fetchSavedScenes}
-                        />
+                        />)
                 }
             </div>
 

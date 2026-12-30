@@ -1,3 +1,4 @@
+// Modified by maximilian1001 (2026): texts of the room view and own colors
 // Added by andrejem (2026): panel texts in English and German (German when Home Assistant runs in German)
 
 const EN = {
@@ -344,6 +345,34 @@ const EN = {
     soft_fade_normal: "Normal",
     soft_fade_fine: "Fine",
     soft_fade_no_transition: "no own transition",
+    // rooms, own color per light (maximilian1001)
+    tab_rooms: "Rooms",
+    rv_on: "on",
+    rv_off: "off",
+    rv_unavailable: "not available",
+    rv_all_off: "All lights off",
+    rv_all_on: "All lights on",
+    rv_n_on: "{n} of {all} lights on",
+    rv_no_rooms: "No lights in a room yet. Assign your lights to an area in Home Assistant, they then show up here.",
+    rv_lights: "Lights",
+    rv_lights_hint: "Tap: color · Hold and move: brightness",
+    rv_save_light: "Save current light",
+    rv_from_preset: "From a preset",
+    rv_changed: "Light changed",
+    rv_save_help: "Saves the color and brightness every light in the room has right now. Lights that are off are switched off by the scene.",
+    rv_save_into: "Save to \"{name}\"",
+    rv_or: "or as a new scene",
+    rv_new_name: "Name of the new scene",
+    rv_save_new: "Save as new scene",
+    rv_saving: "Saving …",
+    rv_saved: "\"{name}\" saved",
+    rv_colors_of: "Colors: {room}",
+    rv_pin_shared: "{n} lights move together. Tap one of them below to change only that one.",
+    rv_pin_hint: "Move the pin or tap a color. Lights with the same color share a pin.",
+    rv_no_color: "This light can only be dimmed.",
+    lamp_mode_color: "Own color",
+    sum_n_color: "{n} own color",
+    own_colors: "Own colors",
 };
 
 export type Key = keyof typeof EN;
@@ -692,6 +721,34 @@ const DE: {[K in Key]: string} = {
     soft_fade_normal: "Normal",
     soft_fade_fine: "Fein",
     soft_fade_no_transition: "kein eigener Übergang",
+    // rooms, own color per light (maximilian1001)
+    tab_rooms: "Räume",
+    rv_on: "an",
+    rv_off: "aus",
+    rv_unavailable: "nicht erreichbar",
+    rv_all_off: "Alle Lampen aus",
+    rv_all_on: "Alle Lampen an",
+    rv_n_on: "{n} von {all} Lampen an",
+    rv_no_rooms: "Noch keine Lampen in einem Raum. Ordne deine Lampen in Home Assistant einem Bereich zu, dann erscheinen sie hier.",
+    rv_lights: "Lampen",
+    rv_lights_hint: "Tippen: Farbe · Halten und schieben: Helligkeit",
+    rv_save_light: "Aktuelles Licht speichern",
+    rv_from_preset: "Aus einer Vorlage",
+    rv_changed: "Licht geändert",
+    rv_save_help: "Speichert Farbe und Helligkeit, die jede Lampe im Raum gerade hat. Lampen, die aus sind, schaltet die Szene aus.",
+    rv_save_into: "In „{name}“ speichern",
+    rv_or: "oder als neue Szene",
+    rv_new_name: "Name der neuen Szene",
+    rv_save_new: "Als neue Szene speichern",
+    rv_saving: "Speichert …",
+    rv_saved: "„{name}“ gespeichert",
+    rv_colors_of: "Farben: {room}",
+    rv_pin_shared: "{n} Lampen bewegen sich gemeinsam. Tippe unten eine davon an, um nur diese zu ändern.",
+    rv_pin_hint: "Verschiebe den Pin oder tippe auf eine Farbe. Lampen mit gleicher Farbe teilen sich einen Pin.",
+    rv_no_color: "Diese Lampe lässt sich nur dimmen.",
+    lamp_mode_color: "Eigene Farbe",
+    sum_n_color: "{n} eigene Farbe",
+    own_colors: "Eigene Farben",
 };
 
 export type Translate = (key: Key, vars?: {[name: string]: string | number}) => string;

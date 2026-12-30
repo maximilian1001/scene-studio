@@ -26,3 +26,7 @@ Changes compared to Scene Presets (2026, Michael Andrejews):
 Files changed or added by this version carry a note at the top. The built-in presets (names and
 IDs), the pictures of the presets in the category Defaults, the color logic and the dynamic scene
 engine are the work of the original author.
+
+Changes in the fork of maximilian1001 (2026, https://github.com/maximilian1001/scene-studio):
+- Rooms tab: rooms and lights in their current color, dimming, color wheel with shared pins
+- Own color per light in scenes, saving the current light as a scene

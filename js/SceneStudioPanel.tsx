@@ -1,3 +1,4 @@
+// Modified by maximilian1001 (2026): styles of the room view
 // Modified by andrejem (2026): styles moved to styles.ts (theme colors, wide-screen layout)
 // @ts-nocheck
 // noinspection JSUnusedGlobalSymbols
@@ -7,6 +8,8 @@ import {App} from "./App";
 import {createRoot, Root} from "react-dom/client";
 import {loadConfigDashboard} from "./helpers";
 import {PANEL_CSS} from "./styles";
+import {COLOR_EDITOR_CSS} from "./components/ColorEditor";
+import {ROOM_CSS} from "./roomStyles";
 
 class SceneStudioPanel extends HTMLElement {
     initialized: boolean = false;
@@ -30,7 +33,7 @@ class SceneStudioPanel extends HTMLElement {
         this.shadow.append(this.styleElem);
         this.shadow.append(this.container);
 
-        this.styleElem.textContent = PANEL_CSS;
+        this.styleElem.textContent = PANEL_CSS + COLOR_EDITOR_CSS + ROOM_CSS;
 
         this.root = createRoot(this.container);
 

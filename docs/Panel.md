@@ -1,7 +1,8 @@
 # Panel
 
-Open **Scene Studio** in the Home Assistant sidebar. The panel has two tabs:
+Open **Scene Studio** in the Home Assistant sidebar. The panel has three tabs:
 
+- **Rooms** – the light of your rooms with switches, sliders and a color wheel: [Rooms](Rooms.md).
 - **Scenes** – your saved scenes, grouped by room.
 - **Presets** – all presets, to try them on your lights and to save new scenes.
 

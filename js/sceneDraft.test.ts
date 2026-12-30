@@ -53,6 +53,15 @@ describe("sceneCall", () => {
         expect(payload({lightEffects: {"light.a": "Fire"}, lightBrightness: {"light.a": 0}}).light_effects).toBeUndefined();
     });
 
+    it("sends own colors, not of lights that are left out and not for music scenes", () => {
+        const lightColors = {"light.a": {kelvin: 2700}, "light.b": {x: 0.6, y: 0.3}};
+        expect(payload({lightColors, exclude: ["light.a"]}).light_colors).toEqual({"light.b": {x: 0.6, y: 0.3}});
+        expect(payload({lightColors, presetId: MUSIC_PRESET_ID}).light_colors).toBeUndefined();
+        expect(payload().light_colors).toBeUndefined();
+        const saved: any = {id: "s", name: "S", preset_id: "p", targets: {}, dynamic: false, light_colors: lightColors};
+        expect(editScene(draftFromScene(saved, sceneToTunables(saved), undefined)).lightColors).toEqual(lightColors);
+    });
+
     it("sends the room canvas only when it is on", () => {
         expect(payload({direction: 90, pictureColors: true}).spatial).toBeUndefined();
         expect(payload({spatial: true, direction: 90}).spatial).toEqual({direction: 90});

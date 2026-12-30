@@ -162,6 +162,14 @@ be installed next to it; `migrate.py` imports data from Scene Presets (domain `s
   `palette.ts` color picking; `components/ColorEditor.tsx` color/white tabs (Kelvin ↔ xy); `PhotoPresetDialog.tsx` makes
   presets from colors (picture = gradient, `generated`) or photos and changes built-in presets (overrides
   img, lights, bri)
+  Rooms tab (fork maximilian1001): `pages/RoomsPage.tsx` overview and one room, `components/room/` switch, dimmer, light tile
+  (hold = dimmer), color wheel (`LightSheet`), save dialog; `roomLights.ts` all of its logic without React (dimming
+  together, pins, what is saved), `hooks/useLiveLights.ts` changes by hand on top of the states,
+  `lightSender.ts` sends only the newest change per light and waits for slow bridges, `activeScene.ts` the scene
+  a room shows (also used by `ScenesPage.tsx`), `roomStyles.ts`
+- `light_colors` (fork): own color per light, field of the services and `LightOptions`; `presets.py`
+  `_own_color_command`. Scenes saved from the light have the hidden preset `OWN_COLORS_PRESET_ID`. Dynamic scenes
+  apply own colors once and leave these lights alone. Websocket command `light_changed`: changes by hand in a running dynamic scene
 - `tests/` - pytest tests
 - `docs/` - user documentation (one page per feature, `Services.md` reference); `img/` screenshots
   for README and docs, made with the English UI

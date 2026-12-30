@@ -77,6 +77,12 @@ apply_preset:
         entity:
           domain: light
           multiple: true
+    light_colors:
+      name: "Color per light"
+      description: "Optional. Own color for single lights instead of a color of the preset: x and y (CIE xy) or kelvin. In a dynamic scene these lights keep their color."
+      example: '{"light.cube": {"x": 0.56, "y": 0.4}, "light.bulb": {"kelvin": 2700}}'
+      selector:
+        object:
     light_power:
       name: "Power per light"
       description: "Optional. Set on/off-only lights at scene start. Enter on or off for each light you want to switch."
@@ -250,6 +256,12 @@ start_dynamic_scene:
         entity:
           domain: light
           multiple: true
+    light_colors:
+      name: "Color per light"
+      description: "Optional. Own color for single lights instead of a color of the preset: x and y (CIE xy) or kelvin. In a dynamic scene these lights keep their color."
+      example: '{"light.cube": {"x": 0.56, "y": 0.4}, "light.bulb": {"kelvin": 2700}}'
+      selector:
+        object:
     light_power:
       name: "Power per light"
       description: "Optional. Set on/off-only lights at scene start. Enter on or off for each light you want to switch."
@@ -481,6 +493,12 @@ save_scene:
         entity:
           domain: light
           multiple: true
+    light_colors:
+      name: "Color per light"
+      description: "Optional. Own color for single lights instead of a color of the preset: x and y (CIE xy) or kelvin. In a dynamic scene these lights keep their color."
+      example: '{"light.cube": {"x": 0.56, "y": 0.4}, "light.bulb": {"kelvin": 2700}}'
+      selector:
+        object:
     light_power:
       name: "Power per light"
       description: "Optional. Set on/off-only lights at scene start. Enter on or off for each light you want to switch."

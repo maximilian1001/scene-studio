@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): own color per light (light_colors).
 # Added by andrejem (2026): what the services accept (split from __init__.py in 4.8.1).
 # Modified by cmgrayb (2026): opt-in expansion of grouped lights.
 # Modified by bxjrke (2026): opt-in power actions for on/off-only lights at scene start.
@@ -12,6 +13,13 @@ from .cover_rules import GROUPS as COLOR_GROUPS
 from .music_scenes import AUTO_START_NEVER, AUTO_START_OPTIONS
 
 # 0 = the light is turned off when the scene starts
+LIGHT_COLORS = vol.Schema({cv.entity_id: vol.Any(
+    vol.Schema({
+        vol.Required("x"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+        vol.Required("y"): vol.All(vol.Coerce(float), vol.Range(min=0.001, max=1)),
+    }),
+    vol.Schema({vol.Required("kelvin"): vol.All(vol.Coerce(int), vol.Range(min=1000, max=12000))}),
+)})
 LIGHT_BRIGHTNESS = vol.Schema({cv.entity_id: vol.All(vol.Coerce(float), vol.Range(min=0, max=100))})
 LIGHT_POWER = vol.Schema({cv.entity_domain("light"): vol.In(("on", "off"))})
 
@@ -40,6 +48,7 @@ APPLY_PRESET_SCHEMA = vol.Schema({
     vol.Optional(ATTR_OPTIONAL): cv.entity_ids,
     vol.Optional(ATTR_LIGHT_BRIGHTNESS): LIGHT_BRIGHTNESS,
     vol.Optional(ATTR_LIGHT_POWER): LIGHT_POWER,
+    vol.Optional(ATTR_LIGHT_COLORS): LIGHT_COLORS,
     vol.Optional(ATTR_LIGHT_PRESETS): LIGHT_PRESETS,
     vol.Optional(ATTR_LIGHT_EFFECTS): LIGHT_EFFECTS,
     vol.Optional(ATTR_GRADIENT): cv.boolean,
@@ -66,6 +75,7 @@ START_DYNAMIC_SCENE_SCHEMA = vol.Schema({
     vol.Optional(ATTR_OPTIONAL): cv.entity_ids,
     vol.Optional(ATTR_LIGHT_BRIGHTNESS): LIGHT_BRIGHTNESS,
     vol.Optional(ATTR_LIGHT_POWER): LIGHT_POWER,
+    vol.Optional(ATTR_LIGHT_COLORS): LIGHT_COLORS,
     vol.Optional(ATTR_LIGHT_PRESETS): LIGHT_PRESETS,
     vol.Optional(ATTR_GRADIENT): cv.boolean,
     vol.Optional(ATTR_SATURATION): vol.All(vol.Coerce(float), vol.Range(min=-100, max=100)),
@@ -132,6 +142,7 @@ SAVE_SCENE_SCHEMA = vol.Schema({
     vol.Optional(ATTR_OPTIONAL): cv.entity_ids,
     vol.Optional(ATTR_LIGHT_BRIGHTNESS): LIGHT_BRIGHTNESS,
     vol.Optional(ATTR_LIGHT_POWER): LIGHT_POWER,
+    vol.Optional(ATTR_LIGHT_COLORS): LIGHT_COLORS,
     vol.Optional(ATTR_LIGHT_PRESETS): LIGHT_PRESETS,
     vol.Optional(ATTR_LIGHT_EFFECTS): LIGHT_EFFECTS,
     vol.Optional(ATTR_GRADIENT): cv.boolean,

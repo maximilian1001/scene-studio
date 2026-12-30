@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): own color per light (light_colors).
 # Added by andrejem (2026): the settings of a scene for its lights as one object (4.8).
 """Everything that decides how a preset looks on the lights, besides the preset itself.
 
@@ -17,6 +18,7 @@ class LightOptions:
 
     brightness: int | None = None  # 1-255 for all lights; None: the brightness of the preset
     light_brightness: dict | None = None  # {entity_id: percent}, 0 = off when the scene starts
+    light_colors: dict | None = None  # {entity_id: {"x", "y"} or {"kelvin"}}, instead of a color of the preset
     gradient: bool = True  # gradient lamps show all colors of the preset
     saturation: float | None = None  # color intensity -100..100
     brighten_deep: bool | None = None

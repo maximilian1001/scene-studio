@@ -1,3 +1,4 @@
+// Modified by maximilian1001 (2026): own color per light, shown on the light while it is chosen
 // Added by andrejem (2026): scene editor (full screen on phones, side panel on wide screens).
 // Holds its own copy of the scene, so editing no longer depends on what the page currently shows.
 // Replaces the former "last action" dialog: the scene entity id is shown for automations.
@@ -22,6 +23,8 @@ import {ColorsSection} from "./editor/ColorsSection";
 import {LampsSection} from "./editor/LampsSection";
 import {MusicSection} from "./editor/MusicSection";
 import {PresetPicker} from "./editor/PresetPicker";
+import {useLiveLights} from "../hooks/useLiveLights";
+import {OWN_COLORS_PRESET_ID, ownColorsImage, xyToHs} from "../roomLights";
 import {EMPTY_SCENE, EditedScene, PatchScene, SceneDraft, editScene, savePayload, sceneCall} from "../sceneDraft";
 import {
     DAYTIME_PRESET_ID, DEFAULT_TUNABLES, MUSIC_PRESET_ID, SetTunable, Tunables, areaName, hasTargets, newId, presetImage, sceneEntityId, toPercent
@@ -43,6 +46,7 @@ export const SceneEditor: React.FunctionComponent<{
     const hassRef = useRef(hass);
     hassRef.current = hass;
     const isAdmin = !!hass?.user?.is_admin;
+    const live = useLiveLights(hass);
 
     const [scene, setScene] = useState<EditedScene>(EMPTY_SCENE);
     const patch: PatchScene = (change) => setScene(prev => ({...prev, ...change}));
@@ -161,6 +165,7 @@ export const SceneEditor: React.FunctionComponent<{
     const preset = presetMap[presetId];
     const entityId = editing ? sceneEntityId(hass, editing.id) : undefined;
     const musicOn = presetId === MUSIC_PRESET_ID;
+    const picture = ownColorsImage({preset_id: presetId, light_colors: scene.lightColors, light_brightness: lightBrightness}) ?? presetImage(preset);
     const canSave = !!name.trim() && !!presetId && hasTargets(targets) && !busy;
 
     const tryOnLights = () => {
@@ -231,7 +236,7 @@ export const SceneEditor: React.FunctionComponent<{
     const advanced = !!hass?.userData?.showAdvanced;
     const lamps: LampSettings = {
         exclude, optional, keepGroups, brightness: lightBrightness, power: scene.lightPower,
-        effects: scene.lightEffects, presets: scene.lightPresets, roles: music.roles ?? {}
+        colors: scene.lightColors, effects: scene.lightEffects, presets: scene.lightPresets, roles: music.roles ?? {}
     };
     const changeLamps = (next: Partial<LampSettings>) => patch({
         ...(next.exclude && {exclude: next.exclude}),
@@ -239,6 +244,7 @@ export const SceneEditor: React.FunctionComponent<{
         ...(next.keepGroups && {keepGroups: next.keepGroups}),
         ...(next.brightness && {lightBrightness: next.brightness}),
         ...(next.power && {lightPower: next.power}),
+        ...(next.colors && {lightColors: next.colors}),
         ...(next.effects && {lightEffects: next.effects}),
         ...(next.presets && {lightPresets: next.presets}),
         ...(next.roles && {music: {...music, roles: next.roles}})
@@ -308,18 +314,24 @@ export const SceneEditor: React.FunctionComponent<{
                                     settings={lamps}
                                     music={musicOn}
                                     sceneBrightness={toPercent(tun.customBrightness ? tun.customBrightnessValue : (preset?.bri ?? 255))}
+                                    onLive={(id, color, pct) => {
+                                        // like the brightness of the scene: only lights that are on follow
+                                        if (hass?.states?.[id]?.state === "on") {
+                                            live.change(id, {pct, ...("kelvin" in color ? {kelvin: color.kelvin} : {hs: xyToHs(color)})});
+                                        }
+                                    }}
                                     onChange={changeLamps}
                                 /> :
                                 <div className={"sp-sheet-body"}>
                                     <div className={"sp-preset-row"}>
                                         {
-                                            presetImage(preset) ?
-                                                <img className={"sp-preset-thumb"} src={presetImage(preset)} alt={""}/> :
+                                            picture ?
+                                                <img className={"sp-preset-thumb"} src={picture} alt={""}/> :
                                                 <span className={"sp-preset-thumb"}/>
                                         }
                                         <div className={"sp-grow"}>
                                             <div className={"sp-secondary sp-small"}>{t("preset")}</div>
-                                            <div className={"sp-strong"}>{preset?.name ?? t("unknown_preset")}</div>
+                                            <div className={"sp-strong"}>{presetId === OWN_COLORS_PRESET_ID ? t("own_colors") : preset?.name ?? t("unknown_preset")}</div>
                                         </div>
                                         <button className={"sp-btn text save-scene-preset"} onClick={() => setPicker(true)}>{t("change")}</button>
                                     </div>

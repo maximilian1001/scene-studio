@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): own color per light, preset of scenes saved from the light.
 # Modified by cmgrayb (2026): opt-in group expansion setting.
 # Modified by cmgrayb (2026): preset listing and name lookup actions.
 # Modified by andrejem (2026): constants for per-light timing, saved scenes, room card, exclude
@@ -57,6 +58,8 @@ ATTR_OPTIONAL = "optional"
 # Brightness per light in a scene: {entity_id: percent 1-100}, overrides the scene brightness
 ATTR_LIGHT_BRIGHTNESS = "light_brightness"
 ATTR_LIGHT_POWER = "light_power"
+# own color per light: {entity_id: {"x", "y"} or {"kelvin"}}
+ATTR_LIGHT_COLORS = "light_colors"
 ATTR_LIGHT_EFFECTS = "light_effects"
 # WLED preset per light (4.0): {entity_id: preset name}, replaces color and brightness like an effect
 ATTR_LIGHT_PRESETS = "light_presets"
@@ -72,6 +75,9 @@ MEDIA_PLAYER_ANY = "any"
 # Added by andrejem (2026): built-in preset "Time of day" - a scene that stands for another saved scene
 # per phase (day, dusk, night), see daytime.py
 DAYTIME_PRESET_ID = "d4a1f7c0-6b3e-4e52-8c1d-2f9a7b5e0c63"
+# Built-in preset "Own colors": scenes saved from the light in the room, every light has its own color.
+# Its warm white is only for lights without one.
+OWN_COLORS_PRESET_ID = "7c2e9a54-0d1b-4f6e-a3c8-5b9d1e7f2a60"
 
 # Added by andrejem (2026): gradient lamps show all preset colors (false = one color like any lamp)
 ATTR_GRADIENT = "gradient"

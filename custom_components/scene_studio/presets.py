@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): own color per light (light_colors).
 # Modified by cmgrayb (2026): apply per-light settings to expanded group members.
 # Modified by andrejem (2026): optional brightness per light (light_brightness), runtime presets,
 # gradient lamps get the preset colors as gradient (gradient.py), main and accent lights of music
@@ -15,8 +16,8 @@ import random
 from homeassistant.components.light import ATTR_SUPPORTED_COLOR_MODES, ColorMode
 from .file_utils import PRESET_DATA, RUNTIME_PRESETS
 from .color_management import *
-from .color_temperature import find_closest_ct_match
-from .util import light_brightness_for, resolve_entity_ids
+from .color_temperature import find_closest_ct_match, kelvin_to_xy
+from .util import light_brightness_for, own_color_for, resolve_entity_ids
 from .gradient import gradient_colors
 from .options import LightOptions
 from .data import find_data
@@ -179,10 +180,44 @@ async def apply_preset(
             brightness = max(1, round(brightness * dim))
         params = {"brightness": brightness, "transition": transition, "entity_id": entity_id}
         color = colors.color(index, entity_id, state.attributes.get("xy_color"))
-        command = _light_command(hass, runtime, state, params, color, colors, options, context)
+        own = own_color_for(hass, entity_id, options.light_colors, expand_groups=options.expand_groups)
+        if own is not None:
+            command = _own_color_command(hass, runtime, state, params, own, context)
+        else:
+            command = _light_command(hass, runtime, state, params, color, colors, options, context)
         if command is not None:
             tasks.append(command)
     await asyncio.gather(*tasks)
+
+
+COLOR_MODES = ("xy", "hs", "rgb", "rgbw", "rgbww")
+
+
+def _own_color_command(hass, runtime, state, params, own, context):
+    """A light with its own color: exactly that color, no shuffle, color intensity, canvas or gradient."""
+    entity_id = params["entity_id"]
+    modes = state.attributes.get(ATTR_SUPPORTED_COLOR_MODES) or ()
+    has_color = any(mode in modes for mode in COLOR_MODES)
+    effect = None
+    if "kelvin" in own and "color_temp" in modes:
+        kelvin = own["kelvin"]
+        low, high = state.attributes.get("min_color_temp_kelvin"), state.attributes.get("max_color_temp_kelvin")
+        if low and high:
+            kelvin = max(low, min(high, kelvin))
+        params["color_temp_kelvin"] = kelvin
+    elif has_color:
+        params["xy_color"] = (
+            kelvin_to_xy(own["kelvin"]) if "kelvin" in own else (own["x"], own["y"]))
+        effect = runtime.gradient.one_color_effect(entity_id, state) if runtime is not None else None
+        if effect is not None:
+            params["effect"] = effect
+    elif "color_temp" in modes:
+        params["color_temp_kelvin"] = find_closest_ct_match(own["x"], own["y"])
+    elif "brightness" not in modes:
+        return None
+    if effect is None and runtime is not None and runtime.soft_fade.fade(params):
+        return None
+    return hass.services.async_call("light", "turn_on", params, blocking=False, context=context)
 
 
 def _light_command(hass, runtime, state, params, color, colors, options, context):

@@ -1,8 +1,10 @@
+// Modified by maximilian1001 (2026): own color per light (lightColors)
 // Added by andrejem (2026): the scene that is being edited, and what is sent to the backend for it.
 // No React here: the same input always gives the same payload (tests: sceneDraft.test.ts).
 
 import {HaTargetSelectorValue} from "./components/hass/selectors/HaTargetSelector";
 import {LampPower, SceneLight} from "./components/LampDetails";
+import {OwnColor} from "./roomLights";
 import {ColorRules, cleanRules} from "./components/CoverRules";
 import {DEFAULT_TUNABLES, MUSIC_PRESET_ID, MusicSettings, SavedScene, Tunables, tunablesToCall} from "./tunables";
 
@@ -20,6 +22,7 @@ export type SceneDraft = {
     optional: Array<string>,
     lightBrightness: PerLight<number>,
     lightPower?: Record<string, LampPower>,
+    lightColors?: PerLight<OwnColor>,
     lightEffects?: PerLight<string>,
     /** WLED preset per light (4.0) */
     lightPresets?: PerLight<string>,
@@ -44,6 +47,7 @@ export type EditedScene = {
     optional: Array<string>,
     lightBrightness: PerLight<number>,
     lightPower: Record<string, LampPower>,
+    lightColors: PerLight<OwnColor>,
     lightEffects: PerLight<string>,
     lightPresets: PerLight<string>,
     music: MusicSettings,
@@ -62,7 +66,7 @@ const NO_MUSIC: MusicSettings = {media_player: "", auto_start: "never", when_on:
 
 export const EMPTY_SCENE: EditedScene = {
     name: "", nameAuto: false, presetId: "", targets: {}, tun: {...DEFAULT_TUNABLES}, exclude: [], keepGroups: [], optional: [],
-    lightBrightness: {}, lightPower: {}, lightEffects: {}, lightPresets: {}, music: NO_MUSIC, gradient: true, skipCycle: false,
+    lightBrightness: {}, lightPower: {}, lightColors: {}, lightEffects: {}, lightPresets: {}, music: NO_MUSIC, gradient: true, skipCycle: false,
     spatial: false, direction: 0, pictureColors: false
 };
 
@@ -80,6 +84,7 @@ export function editScene(draft: SceneDraft): EditedScene {
         optional: draft.optional,
         lightBrightness: draft.lightBrightness,
         lightPower: {...draft.lightPower},
+        lightColors: {...draft.lightColors},
         lightEffects: {...draft.lightEffects},
         lightPresets: {...draft.lightPresets},
         music: {...NO_MUSIC, ...draft.music},
@@ -105,6 +110,7 @@ export function draftFromScene(scene: SavedScene, tun: Tunables, areaId: string 
         optional: scene.optional ?? [],
         lightBrightness: scene.light_brightness ?? {},
         lightPower: scene.light_power,
+        lightColors: scene.light_colors ?? {},
         lightEffects: scene.light_effects ?? {},
         lightPresets: scene.light_presets ?? {},
         music: scene.music,
@@ -149,6 +155,9 @@ export function sceneCall(scene: EditedScene, sceneLights: Array<SceneLight>): {
         optional: optional.length > 0 ? optional : undefined,
         light_brightness: filled(brightness),
         light_power: filled(Object.fromEntries(Object.entries(scene.lightPower).filter(([id]) => !exclude.includes(id)))),
+        // music scenes take every color from the cover
+        light_colors: scene.presetId === MUSIC_PRESET_ID ? undefined :
+            filled(Object.fromEntries(Object.entries(scene.lightColors).filter(([id]) => !exclude.includes(id)))),
         gradient: scene.gradient ? undefined : false,
         light_presets: filled(wled),
         light_effects: filled(effects),

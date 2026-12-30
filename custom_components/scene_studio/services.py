@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): own color per light (light_colors).
 # Added by andrejem (2026): the services of Scene Studio (split from __init__.py in 4.8.1).
 # Modified by cmgrayb (2026): opt-in expansion of grouped lights, preset listing and name lookup actions.
 # Modified by bxjrke (2026): opt-in power actions for on/off-only lights at scene start.
@@ -17,6 +18,7 @@ from .activation import ATTR_SAVED_SCENE_ID, STARTED_FROM, async_activate_scene
 from .const import *
 from .data import get_data
 from .daytime import is_daytime_scene
+from .dynamic_scenes import INITIAL_TRANSITION
 from .file_utils import find_preset_id, preset_summaries
 from .migrate import async_import_scene_presets
 from .optional_lights import split_optional
@@ -25,7 +27,7 @@ from .permissions import async_check_control
 from .presets import apply_light_effects, apply_light_power, apply_preset
 from .schemas import *
 from .spatial import STEPS_PER_PASS
-from .util import ensure_list, lights_of_targets, resolve_entity_ids, split_off, turn_off_lights
+from .util import ensure_list, lights_of_targets, own_color_for, resolve_entity_ids, split_off, turn_off_lights
 from .wled import apply_light_presets
 
 
@@ -126,6 +128,12 @@ def async_register_services(hass):
             return None
         interval = call.data.get(ATTR_INTERVAL)
         options = prepared.options
+        # lights with their own color get it once and keep it, they are not part of the color changes
+        started = prepared.lights + prepared.optional_on
+        own = [entity_id for entity_id in started if own_color_for(
+            hass, entity_id, options.light_colors, expand_groups=options.expand_groups) is not None]
+        if own:
+            await apply_preset(hass, prepared.preset_id, own, INITIAL_TRANSITION, options=options, context=call.context)
         if options.spatial is not None:
             # the picture moves through the room: once across in STEPS_PER_PASS color changes
             pace = interval
@@ -136,7 +144,7 @@ def async_register_services(hass):
 
         parameters = {
             ATTR_SCENE_PRESET_ID: prepared.preset_id,
-            "light_entity_ids": prepared.lights + prepared.optional_on,
+            "light_entity_ids": [entity_id for entity_id in started if entity_id not in own],
             ATTR_TRANSITION: prepared.transition,
             ATTR_SHUFFLE: True,
             **asdict(options),

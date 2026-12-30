@@ -1,3 +1,4 @@
+# Modified by maximilian1001 (2026): own color per light (light_colors).
 # Added by andrejem (2026): optional lights. An optional light is part of a scene only while it
 # is on. If it is turned on later while the scene is still active, it joins the scene.
 
@@ -7,7 +8,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .presets import apply_preset
-from .util import ensure_list, lights_of_targets, resolve_entity_ids
+from .util import ensure_list, lights_of_targets, own_color_for, resolve_entity_ids
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -146,5 +147,7 @@ class OptionalLights:
             self.hass, registration["preset_id"], [entity_id], JOIN_TRANSITION,
             shuffle=True, smart_shuffle=True, options=registration["options"],
         )
-        if dynamic_scene is not None:
+        options = registration["options"]
+        own = own_color_for(self.hass, entity_id, options.light_colors, expand_groups=options.expand_groups)
+        if dynamic_scene is not None and own is None:
             dynamic_scene.add_light(entity_id)

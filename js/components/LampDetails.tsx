@@ -1,3 +1,4 @@
+// Modified by maximilian1001 (2026): own color per light
 // Added by andrejem (2026): light details of a scene (4.0). The editor shows one short row per light
 // (what differs from the scene), the settings of one light have their own mask: scene color, effect,
 // WLED preset or off, own brightness, optional, don't control.
@@ -6,6 +7,9 @@ import React, {useMemo, useState} from "react";
 import HaIcon from "./hass/building_blocks/HaIcon";
 import {Translate} from "../i18n";
 import {Segmented, SwitchRow} from "./Controls";
+import {ColorEditor} from "./ColorEditor";
+import {OwnColor} from "../roomLights";
+import {XY, kelvinToXy, rgbToHex, xyToKelvin, xyToRgb} from "../palette";
 
 export type SceneLight = {
     entity_id: string,
@@ -19,7 +23,7 @@ export type SceneLight = {
     preset_list?: Array<string>
 };
 
-export type LampMode = "scene" | "effect" | "preset" | "off";
+export type LampMode = "scene" | "color" | "effect" | "preset" | "off";
 export type LampRole = "main" | "accent";
 export type LampPower = "on" | "off";
 
@@ -30,6 +34,7 @@ export type LampSettings = {
     keepGroups: Array<string>,
     brightness: {[entityId: string]: number},
     power: Record<string, LampPower>,
+    colors: {[entityId: string]: OwnColor},
     effects: {[entityId: string]: string},
     presets: {[entityId: string]: string},
     roles: {[entityId: string]: LampRole}
@@ -44,6 +49,9 @@ export function lampMode(s: LampSettings, entityId: string): LampMode {
     }
     if (s.effects[entityId] !== undefined) {
         return "effect";
+    }
+    if (s.colors[entityId] !== undefined) {
+        return "color";
     }
     return "scene";
 }
@@ -74,8 +82,13 @@ export function lampSummary(t: Translate, s: LampSettings, light: SceneLight, gr
         parts.push(t("lamp_preset_sum", {name: s.presets[e]}));
     } else if (mode === "effect" && s.effects[e]) {
         parts.push(t("lamp_effect_sum", {name: s.effects[e]}));
-    } else if (typeof s.brightness[e] === "number") {
-        parts.push(s.brightness[e] + " %");
+    } else {
+        if (mode === "color") {
+            parts.push(t("lamp_mode_color"));
+        }
+        if (typeof s.brightness[e] === "number") {
+            parts.push(s.brightness[e] + " %");
+        }
     }
     if (music && s.roles[e]) {
         parts.push(t(s.roles[e] === "main" ? "music_role_main" : "music_role_accent"));
@@ -98,13 +111,14 @@ export function lampsSummary(t: Translate, s: LampSettings, lights: Array<SceneL
     const power = lights.filter(l => l.power_only).map(l => lampPower(s, l.entity_id));
     const count = (test: (e: string) => boolean) => ids.filter(test).length;
     const parts: Array<string> = [];
-    const add = (n: number, key: "sum_n_effect" | "sum_n_preset" | "sum_n_bri" | "sum_n_on" | "sum_n_off" | "sum_n_optional" | "sum_n_out" | "sum_n_main" | "sum_n_accent") => {
+    const add = (n: number, key: "sum_n_effect" | "sum_n_preset" | "sum_n_color" | "sum_n_bri" | "sum_n_on" | "sum_n_off" | "sum_n_optional" | "sum_n_out" | "sum_n_main" | "sum_n_accent") => {
         if (n > 0) {
             parts.push(t(key, {n}));
         }
     };
     add(count(e => lampMode(s, e) === "effect" && !!s.effects[e]), "sum_n_effect");
     add(count(e => lampMode(s, e) === "preset" && !!s.presets[e]), "sum_n_preset");
+    add(count(e => lampMode(s, e) === "color"), "sum_n_color");
     add(count(e => lampMode(s, e) === "scene" && typeof s.brightness[e] === "number"), "sum_n_bri");
     add(power.filter(action => action === "on").length, "sum_n_on");
     add(count(e => lampMode(s, e) === "off") + power.filter(action => action === "off").length, "sum_n_off");
@@ -200,6 +214,12 @@ const PickList: React.FunctionComponent<{
     );
 };
 
+const ownToXy = (color: OwnColor): XY => ("kelvin" in color ? kelvinToXy(color.kelvin) : color);
+const xyToOwn = (xy: XY): OwnColor => {
+    const kelvin = xyToKelvin(xy);
+    return kelvin !== null ? {kelvin} : xy;
+};
+
 export const LampDetail: React.FunctionComponent<{
     t: Translate,
     entityId: string,
@@ -208,8 +228,10 @@ export const LampDetail: React.FunctionComponent<{
     music: boolean,
     /** brightness of the scene in percent: what the slider shows while the light follows the scene */
     sceneBrightness?: number,
+    /** shows the own color and brightness on the light while they are chosen */
+    onLive?: (entityId: string, color: OwnColor, pct: number) => void,
     onChange: (next: Partial<LampSettings>) => void
-}> = ({t, entityId, light, settings, music, sceneBrightness, onChange}) => {
+}> = ({t, entityId, light, settings, music, sceneBrightness, onLive, onChange}) => {
     const s = settings;
     const excluded = s.exclude.includes(entityId);
     const isOptional = s.optional.includes(entityId);
@@ -221,9 +243,10 @@ export const LampDetail: React.FunctionComponent<{
 
     const setMode = (next: LampMode) => {
         const brightness = next === "off" ? {...s.brightness, [entityId]: 0} :
-            (mode === "off" || next !== "scene" ? without(s.brightness, entityId) : s.brightness);
+            (mode === "off" || (next !== "scene" && next !== "color") ? without(s.brightness, entityId) : s.brightness);
         onChange({
             brightness,
+            colors: next === "color" ? {...s.colors, [entityId]: s.colors[entityId] ?? {kelvin: 2700}} : without(s.colors, entityId),
             effects: next === "effect" ? {...s.effects, [entityId]: s.effects[entityId] ?? ""} : without(s.effects, entityId),
             presets: next === "preset" ? {...s.presets, [entityId]: s.presets[entityId] ?? ""} : without(s.presets, entityId)
         });
@@ -240,12 +263,16 @@ export const LampDetail: React.FunctionComponent<{
             power: action === "on" || action === "off" ? {...s.power, [entityId]: action} : without(s.power, entityId),
             brightness: without(s.brightness, entityId),
             optional: s.optional.filter(e => e !== entityId),
+            colors: without(s.colors, entityId),
             effects: without(s.effects, entityId),
             presets: without(s.presets, entityId)
         });
     };
 
     const modes: Array<{value: string, label: string}> = [{value: "scene", label: t("lamp_mode_scene")}];
+    if (!music) {
+        modes.push({value: "color", label: t("lamp_mode_color")});
+    }
     // optional lights join later with the colors of the scene: no effect or preset for them
     if (effects.length > 0 && !isOptional) {
         modes.push({value: "effect", label: t("lamp_mode_effect")});
@@ -277,6 +304,21 @@ export const LampDetail: React.FunctionComponent<{
                         <Segmented className={"scene-light-mode"} options={modes} value={mode} onChange={(v) => setMode(v as LampMode)}/>
                     </div>
                     {
+                        mode === "color" &&
+                        <div className={"scene-light-color"}>
+                            <div className={"sp-own-color"} style={{background: rgbToHex(xyToRgb(ownToXy(s.colors[entityId])))}}/>
+                            <ColorEditor
+                                t={t}
+                                value={ownToXy(s.colors[entityId])}
+                                onChange={(xy) => {
+                                    const color = xyToOwn(xy);
+                                    onChange({colors: {...s.colors, [entityId]: color}});
+                                    onLive?.(entityId, color, own ?? sceneBrightness ?? 100);
+                                }}
+                            />
+                        </div>
+                    }
+                    {
                         mode === "effect" &&
                         <PickList
                             t={t}
@@ -298,7 +340,7 @@ export const LampDetail: React.FunctionComponent<{
                     }
                     {(mode === "effect" || mode === "preset") && <div className={"sp-secondary sp-small"}>{t("lamp_replaces")}</div>}
                     {
-                        (mode === "scene" || mode === "off") &&
+                        (mode === "scene" || mode === "color" || mode === "off") &&
                         <div className={"sp-field scene-light-brightness"}>
                             <div className={"sp-field-head"}>
                                 <span>{t("lamp_own_brightness")}</span>
@@ -320,7 +362,7 @@ export const LampDetail: React.FunctionComponent<{
                             {/* 0 % is "off when the scene starts": the slider and the choice above stay in step (4.3) */}
                             <input
                                 type={"range"}
-                                className={"sp-range" + (mode === "scene" && typeof own === "number" ? "" : " off")}
+                                className={"sp-range" + (mode !== "off" && typeof own === "number" ? "" : " off")}
                                 min={0}
                                 max={100}
                                 step={1}
@@ -332,6 +374,9 @@ export const LampDetail: React.FunctionComponent<{
                                         setMode("off");
                                     } else {
                                         onChange({brightness: {...s.brightness, [entityId]: value}});
+                                        if (s.colors[entityId]) {
+                                            onLive?.(entityId, s.colors[entityId], value);
+                                        }
                                     }
                                 }}
                             />
